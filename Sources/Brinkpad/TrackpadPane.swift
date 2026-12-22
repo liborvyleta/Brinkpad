@@ -13,9 +13,21 @@ struct TrackpadPane: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
             } footer: {
-                Text("Slide one finger along an edge. Hold ⌥ for finer control.")
+                Text("Slide one finger along an edge, or tap a corner. Hold ⌥ for finer control.")
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Section {
+                Picker(selection: microphoneCorner) {
+                    Text("Off").tag(PadCorner?.none)
+                    Divider()
+                    ForEach(PadCorner.allCases, id: \.self) { Text(verbatim: $0.title).tag(PadCorner?.some($0)) }
+                } label: {
+                    RowLabel(
+                        title: "Mute the microphone with a corner",
+                        detail: "For FaceTime and online meetings. One tap turns it off in every app, another one turns it back on.",
+                        symbol: "mic.slash.fill", color: .red)
+                }
             }
             Section("Feel") {
                 Slider(value: $store.value.sensitivity, in: 0.5...2, step: 0.25) {
@@ -38,6 +50,18 @@ struct TrackpadPane: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+private extension TrackpadPane {
+    var microphoneCorner: Binding<PadCorner?> {
+        Binding {
+            PadCorner.allCases.first { store.value.corners[$0] == .microphone }
+        } set: { corner in
+            var corners = store.value.corners.filter { $0.value != .microphone }
+            if let corner { corners[corner] = .microphone }
+            store.value.corners = corners
+        }
     }
 }
 
@@ -82,8 +106,41 @@ private struct PadEditor: View {
             menu(.bottom).padding(.bottom, inset).frame(maxHeight: .infinity, alignment: .bottom)
             menu(.left).padding(.leading, inset).frame(maxWidth: .infinity, alignment: .leading)
             menu(.right).padding(.trailing, inset).frame(maxWidth: .infinity, alignment: .trailing)
+            ForEach(PadCorner.allCases, id: \.self) { corner in
+                cornerMenu(corner)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: corner.alignment)
+            }
         }
         .frame(width: width, height: height)
+    }
+
+    private func cornerMenu(_ corner: PadCorner) -> some View {
+        let action = store.value.corners[corner]
+        return Menu {
+            Picker(corner.title, selection: $store.value.corners[corner]) {
+                Text("Nothing").tag(SystemAction?.none)
+                ForEach(SystemAction.allCases, id: \.self) { action in
+                    Label(ItemRunner.title(action), systemImage: ItemRunner.symbol(action)).tag(SystemAction?.some(action))
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Image(systemName: action.map(ItemRunner.symbol) ?? "plus")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(action == nil ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.white))
+                .frame(width: 26, height: 26)
+                .background(
+                    action == nil ? AnyShapeStyle(.primary.opacity(0.06))
+                        : AnyShapeStyle((action == .microphone ? Color.red : .gray).gradient),
+                    in: .circle)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .help(Text(verbatim: corner.title))
+        .accessibilityLabel(corner.title)
+        .accessibilityValue(action.map(ItemRunner.title) ?? String(localized: "Nothing"))
     }
 
     private func menu(_ edge: PadEdge) -> some View {
@@ -132,8 +189,8 @@ private struct PadPicture: View {
             var inside = context
             inside.clip(to: shape)
             let strip = preferences.edgeWidth * scale
-            // Bars stop short of the corners, where two edges meet.
-            let gap = max(20, strip + 6), pad = 4.0
+            // Bars stop short of the corners, which have their own buttons.
+            let gap = max(40, strip + 6), pad = 4.0
             for edge in PadEdge.allCases where preferences[edge] != .none {
                 let zone: CGRect
                 switch edge {

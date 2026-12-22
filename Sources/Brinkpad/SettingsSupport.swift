@@ -82,6 +82,26 @@ func choose(apps: Bool) -> StripItem.Kind? {
     return .file(path: url.path)
 }
 
+extension PadCorner {
+    var title: String {
+        switch self {
+        case .topLeft: return String(localized: "Top Left Corner")
+        case .topRight: return String(localized: "Top Right Corner")
+        case .bottomLeft: return String(localized: "Bottom Left Corner")
+        case .bottomRight: return String(localized: "Bottom Right Corner")
+        }
+    }
+
+    var alignment: Alignment {
+        switch self {
+        case .topLeft: return .topLeading
+        case .topRight: return .topTrailing
+        case .bottomLeft: return .bottomLeading
+        case .bottomRight: return .bottomTrailing
+        }
+    }
+}
+
 extension PadEdge {
     var title: String {
         switch self {
