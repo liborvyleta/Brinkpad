@@ -145,7 +145,7 @@ final class EdgeRecognizerTests: XCTestCase {
         for (corner, x, y) in cases {
             var r = cornerRecognizer(Set(PadCorner.allCases))
             XCTAssertEqual(slide(&r, rest(x, y, frames: 12)), [.landed, .tapped(corner)])
-            XCTAssertFalse(r.isCornerPending)
+            XCTAssertFalse(r.isInCorner)
         }
     }
 
@@ -165,7 +165,7 @@ final class EdgeRecognizerTests: XCTestCase {
     func testPointingFromACornerIsNotATap() {
         var r = cornerRecognizer()
         XCTAssertEqual(slide(&r, line((8, 72), (50, 40)), lift: false), [.landed])
-        XCTAssertFalse(r.isCornerPending)
+        XCTAssertFalse(r.isInCorner)
         XCTAssertNil(r.process([], pad: pad, time: 1))
     }
 
@@ -183,17 +183,73 @@ final class EdgeRecognizerTests: XCTestCase {
         XCTAssertEqual(slide(&typing, rest(7, 73, frames: 12), blocked: true), [])
     }
 
-    func testCornersCanWaitForAPress() {
-        func tap(pressedAt frame: Int?) -> EdgeRecognizer.Event? {
-            var r = cornerRecognizer()
-            r.config.cornersNeedPress = true
-            for i in 0..<80 { // 0.64 s, longer than a light tap may take
-                _ = r.process([Touch(id: 1, x: 7, y: 73)], pad: pad, time: Double(i) * 0.008, isPressed: { i == frame })
-            }
-            return r.process([], pad: pad, time: 0.64)
+    // MARK: Corners that wait for a press
+
+    /// Feeds frames of one or more fingers; the trackpad is pressed from the given frame on.
+    private func press(
+        _ corners: Set<PadCorner>, from frame: Int?, frames: Int = 40, _ touches: (Int) -> [Touch]
+    ) -> [EdgeRecognizer.Event] {
+        var r = cornerRecognizer(corners)
+        r.config.cornersNeedPress = true
+        var events: [EdgeRecognizer.Event] = []
+        for i in 0..<frames {
+            let isDown = frame.map { i >= $0 } ?? false
+            r.process(touches(i), pad: pad, time: Double(i) * 0.008, isBlocked: { isDown }, isPressed: { isDown }).map { events.append($0) }
         }
-        XCTAssertNil(tap(pressedAt: nil))
-        XCTAssertEqual(tap(pressedAt: 30), .tapped(.topLeft))
+        r.process([], pad: pad, time: Double(frames) * 0.008).map { events.append($0) }
+        XCTAssertFalse(r.isInCorner)
+        return events
+    }
+
+    func testPressReactsAtOnceAndOnlyOnce() {
+        XCTAssertEqual(press([.topLeft], from: 10) { _ in [Touch(id: 1, x: 7, y: 73)] }, [.landed, .tapped(.topLeft)])
+        XCTAssertEqual(press([.topLeft], from: nil) { _ in [Touch(id: 1, x: 7, y: 73)] }, [.landed])
+        // Resting first is fine, however long.
+        XCTAssertEqual(press([.topLeft], from: 400, frames: 420) { _ in [Touch(id: 1, x: 7, y: 73)] }, [.landed, .tapped(.topLeft)])
+    }
+
+    func testRollingAndFlatteningFingerStillPressesTheCorner() {
+        // Drifts 5 mm along the volume edge and grows past the size of a palm.
+        let events = press([.topRight], from: 30) { i in
+            [Touch(id: 1, x: 115, y: 74 - Double(min(i, 30)) / 6, diameter: 9 + Double(i) * 0.4)]
+        }
+        XCTAssertEqual(events, [.landed, .tapped(.topRight)])
+    }
+
+    func testThumbMayRestDuringAPressInATopCorner() {
+        let thumb = Touch(id: 1, x: 45, y: 8, diameter: 14)
+        func events(_ corner: PadCorner, _ x: Double, _ y: Double, thumbFirst: Bool) -> [EdgeRecognizer.Event] {
+            press([corner], from: 25) { i in
+                let finger = Touch(id: 2, x: x, y: y)
+                if i < 10 { return [thumbFirst ? thumb : finger] }
+                return [thumb, finger]
+            }
+        }
+        XCTAssertEqual(events(.topLeft, 7, 73, thumbFirst: true), [.landed, .tapped(.topLeft)].suffix(2))
+        XCTAssertEqual(events(.topLeft, 7, 73, thumbFirst: false), [.landed, .tapped(.topLeft)])
+        // Also when the thumb rests on the bottom edge.
+        XCTAssertTrue(press([.topLeft], from: 25) { i in
+            let edge = Touch(id: 1, x: 45, y: 2), finger = Touch(id: 2, x: 7, y: 73)
+            return i < 10 ? [edge] : [edge, finger]
+        }.contains(.tapped(.topLeft)))
+        // A thumb that clicks in the bottom corner while the other finger points stays a click.
+        XCTAssertFalse(events(.bottomLeft, 7, 7, thumbFirst: true).contains(.tapped(.bottomLeft)))
+    }
+
+    func testTwoFingersTogetherAreNotACornerPress() {
+        let events = press([.topLeft], from: 10) { _ in [Touch(id: 1, x: 7, y: 73), Touch(id: 2, x: 24, y: 70)] }
+        XCTAssertEqual(events, [])
+    }
+
+    func testSlideFromAPressCornerStillWorks() {
+        let events = press([.topRight], from: nil) { i in [Touch(id: 1, x: 116, y: 76 - Double(i))] }
+        XCTAssertEqual(edge(events), .right)
+        XCTAssertFalse(events.contains(.tapped(.topRight)))
+    }
+
+    func testPointingAcrossTheCornerAndClickingIsNotACornerPress() {
+        let events = press([.topLeft], from: 35) { i in [Touch(id: 1, x: 60 - Double(min(i, 30)) * 1.8, y: 73)] }
+        XCTAssertEqual(events, [])
     }
 
     func testTapNextToARestingPalmIsIgnored() {

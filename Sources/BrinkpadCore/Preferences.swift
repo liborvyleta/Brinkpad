@@ -88,6 +88,8 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var corners: [PadCorner: StripItem] = [:]
     /// Corners wait for a press; otherwise a light touch is enough.
     public var cornerPress = true
+    /// Side of the corners in millimetres.
+    public var cornerSize = 13.0
 
     public var edgeWidth = 5.0
     public var sensitivity = 1.0
@@ -162,6 +164,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         bottom = read(.bottom, d.bottom)
         corners = read(.corners, d.corners)
         cornerPress = read(.cornerPress, d.cornerPress)
+        cornerSize = min(max(read(.cornerSize, d.cornerSize), 8), 20)
         edgeWidth = min(max(read(.edgeWidth, d.edgeWidth), 3), 12)
         sensitivity = min(max(read(.sensitivity, d.sensitivity), 0.5), 2)
         steps = read(.steps, d.steps)

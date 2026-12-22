@@ -5,7 +5,7 @@ import Foundation
 /// A slide has to start with a single finger landing inside an edge strip and
 /// then travelling along that edge. Anything else (pointing, scrolling, a thumb
 /// resting on the pad, a palm) is left alone until every finger has lifted.
-/// A finger that lands in a corner and lifts again without moving is a tap.
+/// A corner reacts to a light tap or, when it waits for a press, at the moment of the press.
 public struct EdgeRecognizer: Sendable {
     public struct Config: Equatable, Sendable {
         /// Edges that currently do something.
@@ -21,14 +21,19 @@ public struct EdgeRecognizer: Sendable {
         /// Corners wait for a press instead of a light touch.
         public var cornersNeedPress = false
         /// Side of the square in each corner that takes taps, in millimetres.
-        public var cornerSize = 10.0
+        public var cornerSize = 13.0
+        /// Fingers roll while they press, so a corner forgives more movement than an edge.
+        public var cornerTolerance = 6.0
+        /// While a top corner waits for a press, other fingers may rest at least this far away.
+        public var restingDistance = 30.0
         /// A tap lasts at least this long, which leaves out stray contacts...
         public var minimumTapTime = 0.02
-        /// ...and at most this long. A press may take longer.
+        /// ...and at most this long. A press may come at any time.
         public var tapTimeout = 0.5
-        public var pressTimeout = 1.0
         /// Contacts larger than this are palms.
         public var palmDiameter = 20.0
+        /// A finger that presses a corner flattens and may look bigger.
+        public var pressDiameter = 30.0
 
         public init() {}
     }
@@ -58,14 +63,16 @@ public struct EdgeRecognizer: Sendable {
         case idle
         case candidate(edges: [PadEdge], corner: PadCorner?, start: Touch, time: Double)
         case active(edge: PadEdge, last: Touch)
+        /// The corner has reacted. Wait until its finger lifts.
+        case pressed(id: Int)
         /// Not ours. Wait until the trackpad is empty.
         case ignoring
     }
 
     public var config: Config
     private var state = State.idle
-    /// The trackpad was pressed since the finger landed.
-    private var wasPressed = false
+    /// Fingers in the previous frame.
+    private var known: Set<Int> = []
 
     public init(config: Config = Config()) {
         self.config = config
@@ -76,15 +83,20 @@ public struct EdgeRecognizer: Sendable {
         return false
     }
 
-    /// A finger is in a corner and may still turn out to be a tap.
-    public var isCornerPending: Bool {
-        if case .candidate(_, .some, _, _) = state { return true }
-        return false
+    /// A finger is in a corner that is about to react or just did.
+    public var isInCorner: Bool {
+        switch state {
+        case .candidate(_, .some, _, _), .pressed: return true
+        default: return false
+        }
     }
 
     /// Drops the current gesture, for example when the trackpad disconnects.
     public mutating func reset() -> Event? {
-        defer { state = .idle }
+        defer {
+            state = .idle
+            known = []
+        }
         if case .active(let edge, _) = state { return .ended(edge, cancelled: true) }
         return nil
     }
@@ -97,13 +109,14 @@ public struct EdgeRecognizer: Sendable {
         isPressed: () -> Bool = { false }
     ) -> Event? {
         let touches = all.filter { $0.diameter < config.palmDiameter }
+        defer { known = Set(all.map(\.id)) }
 
         switch state {
         case .idle:
             guard !touches.isEmpty else { return nil }
             guard touches.count == 1, let touch = touches.first else {
                 state = .ignoring
-                return nil
+                return landInCorner(all, pad, time, isBlocked)
             }
             // In a corner two edges qualify; the direction of travel decides.
             let edges = PadEdge.allCases.filter {
@@ -117,31 +130,39 @@ public struct EdgeRecognizer: Sendable {
                 return nil
             }
             state = .candidate(edges: edges, corner: corner, start: touch, time: time)
-            wasPressed = false
             return .landed
 
-        case .candidate(let edges, let corner, let start, let startTime):
-            guard !touches.isEmpty else {
+        case .candidate(var edges, var corner, let start, let startTime):
+            let age = time - startTime
+            guard let touch = all.first(where: { $0.id == start.id }) else {
                 // A palm that is still there means this wasn't a deliberate tap.
                 state = all.isEmpty ? .idle : .ignoring
-                guard let corner, all.isEmpty,
-                      (config.minimumTapTime...cornerTimeout).contains(time - startTime),
-                      wasPressed || !config.cornersNeedPress
+                guard let corner, all.isEmpty, !config.cornersNeedPress,
+                      (config.minimumTapTime...config.tapTimeout).contains(age)
                 else { return nil }
                 return .tapped(corner)
             }
-            guard touches.count == 1, let touch = touches.first, touch.id == start.id,
-                  time - startTime <= config.restTimeout
-            else {
-                state = .ignoring
-                return nil
-            }
-            if corner != nil, config.cornersNeedPress, !wasPressed { wasPressed = isPressed() }
-            let dx = abs(touch.x - start.x), dy = abs(touch.y - start.y)
-            guard max(dx, dy) >= config.activationDistance else {
-                if corner != nil, time - startTime > cornerTimeout {
-                    state = .candidate(edges: edges, corner: nil, start: start, time: startTime)
+            if let inCorner = corner {
+                if !allows(others: all, besides: touch, in: inCorner) || touch.diameter >= config.pressDiameter {
+                    state = .ignoring
+                    return nil
                 }
+                if config.cornersNeedPress, isPressed() {
+                    state = .pressed(id: touch.id)
+                    return .tapped(inCorner)
+                }
+                if !config.cornersNeedPress, age > config.tapTimeout { corner = nil }
+            }
+            // An edge needs a single finger that doesn't rest.
+            if touches.count != 1 || touches.first?.id != touch.id || age > config.restTimeout { edges = [] }
+            guard !edges.isEmpty || corner != nil else {
+                state = .ignoring
+                return landInCorner(all, pad, time, isBlocked)
+            }
+
+            let dx = abs(touch.x - start.x), dy = abs(touch.y - start.y)
+            guard max(dx, dy) >= (corner == nil ? config.activationDistance : config.cornerTolerance) else {
+                state = .candidate(edges: edges, corner: corner, start: start, time: startTime)
                 return nil
             }
             let edge = edges.first {
@@ -164,13 +185,38 @@ public struct EdgeRecognizer: Sendable {
             let delta = pad.along(touch, edge) - pad.along(last, edge)
             return .moved(edge, delta: delta, position(of: touch, edge, pad))
 
+        case .pressed(let id):
+            if !all.contains(where: { $0.id == id }) { state = all.isEmpty ? .idle : .ignoring }
+            return nil
+
         case .ignoring:
-            if all.isEmpty { state = .idle }
+            guard all.isEmpty else { return landInCorner(all, pad, time, isBlocked) }
+            state = .idle
             return nil
         }
     }
 
-    private var cornerTimeout: Double { config.cornersNeedPress ? config.pressTimeout : config.tapTimeout }
+    /// Notices a finger that lands in a top corner while others rest, such as the thumb
+    /// of the same hand. The bottom corners are left out: there it is the thumb that clicks.
+    private mutating func landInCorner(_ all: [Touch], _ pad: PadSize, _ time: Double, _ isBlocked: () -> Bool) -> Event? {
+        guard config.cornersNeedPress else { return nil }
+        for touch in all where !known.contains(touch.id) {
+            guard let corner = pad.corner(of: touch, size: config.cornerSize), config.corners.contains(corner),
+                  allows(others: all, besides: touch, in: corner), !isBlocked()
+            else { continue }
+            state = .candidate(edges: [], corner: corner, start: touch, time: time)
+            return .landed
+        }
+        return nil
+    }
+
+    private func allows(others all: [Touch], besides touch: Touch, in corner: PadCorner) -> Bool {
+        let others = all.filter { $0.id != touch.id }
+        guard config.cornersNeedPress, corner.edges.end == .top else {
+            return others.allSatisfy { $0.diameter >= config.palmDiameter }
+        }
+        return others.allSatisfy { hypot($0.x - touch.x, $0.y - touch.y) >= config.restingDistance }
+    }
 
     private func position(of touch: Touch, _ edge: PadEdge, _ pad: PadSize) -> Position {
         let fraction = pad.along(touch, edge) / pad.length(of: edge)
