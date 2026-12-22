@@ -6,6 +6,8 @@
 
 **Volume, brightness and your favourite apps on the edges of your Mac's trackpad.**
 
+A free, open-source menu bar app for macOS. For MacBook trackpads and Magic Trackpad.
+
 [![Release](https://img.shields.io/github/v/release/liborvyleta/Brinkpad?color=2b6470)](https://github.com/liborvyleta/Brinkpad/releases/latest)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-2b6470)
 [![MIT License](https://img.shields.io/badge/license-MIT-2b6470)](LICENSE)
