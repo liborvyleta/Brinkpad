@@ -38,3 +38,42 @@ public struct LevelTracker: Sendable {
         return Int(old * Self.segments) != Int(level * Self.segments) ? .step : .none
     }
 }
+
+/// Maps a position on the bottom edge to an item in the strip.
+///
+/// The mapping is absolute, so an item always lives at the same place on the
+/// trackpad and can be learned by feel.
+public struct StripSelector: Sendable {
+    public let count: Int
+    public private(set) var index: Int
+    /// Part of the edge left unused on each side, so the outer items are easy to reach.
+    private let margin = 0.08
+    /// How far past a boundary the finger must go, as a share of one item.
+    private let hysteresis = 0.15
+
+    public init?(count: Int, fraction: Double) {
+        guard count > 0 else { return nil }
+        self.count = count
+        self.index = 0
+        self.index = Self.clamp(Int(slot(fraction).rounded(.down)), count)
+    }
+
+    /// Returns true when the selection changed.
+    public mutating func move(to fraction: Double) -> Bool {
+        let slot = slot(fraction)
+        guard slot < Double(index) - hysteresis || slot > Double(index + 1) + hysteresis else {
+            return false
+        }
+        let new = Self.clamp(Int(slot.rounded(.down)), count)
+        defer { index = new }
+        return new != index
+    }
+
+    private func slot(_ fraction: Double) -> Double {
+        (fraction - margin) / (1 - 2 * margin) * Double(count)
+    }
+
+    private static func clamp(_ value: Int, _ count: Int) -> Int {
+        min(max(value, 0), count - 1)
+    }
+}

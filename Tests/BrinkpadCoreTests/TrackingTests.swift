@@ -54,6 +54,31 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(t.level, 0)
     }
 
+    func testStripReachesEveryItem() {
+        for count in 1...Preferences.maxStripItems {
+            var s = StripSelector(count: count, fraction: 0)!
+            var seen: Set = [s.index]
+            for i in 0...1000 {
+                _ = s.move(to: Double(i) / 1000)
+                seen.insert(s.index)
+            }
+            XCTAssertEqual(seen.count, count)
+            XCTAssertEqual(s.index, count - 1)
+        }
+    }
+
+    func testStripDoesNotFlickerOnABoundary() {
+        var s = StripSelector(count: 2, fraction: 0.4)!
+        XCTAssertFalse(s.move(to: 0.51))
+        XCTAssertTrue(s.move(to: 0.6))
+        XCTAssertFalse(s.move(to: 0.49))
+        XCTAssertEqual(s.index, 1)
+    }
+
+    func testEmptyStripHasNoSelection() {
+        XCTAssertNil(StripSelector(count: 0, fraction: 0.5))
+    }
+
     func testPreferencesRoundTrip() throws {
         var p = Preferences()
         p[.top] = .none
