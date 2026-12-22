@@ -21,6 +21,10 @@ done
 version="${VERSION:-0.1.0}"
 app=build/Brinkpad.app
 flags=(-c release --product Brinkpad)
+# SwiftPM records the oldest supported macOS as the SDK, which makes newer systems
+# draw the app in its old look. Tell the linker which SDK it really is.
+sdk="$(xcrun --sdk macosx --show-sdk-version)"
+for word in -platform_version macos 14.0 "$sdk"; do flags+=(-Xlinker "$word"); done
 
 if $release; then
   # Separate builds joined with lipo, so this needs no Xcode project.
@@ -69,6 +73,8 @@ fi
 
 if $install; then
   pkill -x Brinkpad || true
+  # Opening it again fails while the old one is still closing.
+  while pgrep -xq Brinkpad; do sleep 0.2; done
   rm -rf /Applications/Brinkpad.app
   ditto "$app" /Applications/Brinkpad.app
   open /Applications/Brinkpad.app
