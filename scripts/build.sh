@@ -18,7 +18,7 @@ for arg in "$@"; do
   esac
 done
 
-version="${VERSION:-0.1.1}"
+version="${VERSION:-0.2.0}"
 app=build/Brinkpad.app
 flags=(-c release --product Brinkpad)
 # SwiftPM records the oldest supported macOS as the SDK, which makes newer systems
