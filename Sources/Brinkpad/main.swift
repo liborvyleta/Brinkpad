@@ -11,6 +11,12 @@ MainActor.assumeIsolated {
         print("Open at login:", on ? "on" : "refused by macOS")
         exit(on ? 0 : 1)
     }
+    #if DEBUG
+    if CommandLine.arguments.contains("--simulate") {
+        exit(Simulation.run() ? 0 : 1)
+    }
+    #endif
+
     let app = NSApplication.shared
     let delegate = AppDelegate()
     app.delegate = delegate
