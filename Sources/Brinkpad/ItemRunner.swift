@@ -1,0 +1,152 @@
+import AppKit
+import BrinkpadCore
+
+/// Names, icons and actions of strip items.
+@MainActor
+enum ItemRunner {
+    // MARK: Presentation
+
+    static func title(_ item: StripItem) -> String {
+        if !item.title.isEmpty { return item.title }
+        switch item.kind {
+        case .app(let id):
+            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return id }
+            return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+        case .file(let path): return FileManager.default.displayName(atPath: path)
+        case .link(let link): return URL(string: link)?.host() ?? link
+        case .shortcut(let name): return name
+        case .keys(let combo): return combo.label
+        case .system(let action): return title(action)
+        }
+    }
+
+    static func title(_ action: SystemAction) -> String {
+        switch action {
+        case .playPause: return String(localized: "Play or Pause")
+        case .nextTrack: return String(localized: "Next Track")
+        case .previousTrack: return String(localized: "Previous Track")
+        case .mute: return String(localized: "Mute")
+        case .screenshot: return String(localized: "Screenshot")
+        case .missionControl: return String(localized: "Mission Control")
+        case .sleepDisplay: return String(localized: "Turn Off Display")
+        case .keepAwake: return String(localized: "Keep Mac Awake")
+        }
+    }
+
+    enum Icon {
+        case image(NSImage)
+        case symbol(String)
+        /// Keys, drawn as they are written: ⇧⌘T.
+        case keys(String)
+    }
+
+    static func icon(_ item: StripItem) -> Icon {
+        switch item.kind {
+        case .app(let id):
+            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else {
+                return .symbol("questionmark.app.dashed")
+            }
+            return .image(NSWorkspace.shared.icon(forFile: url.path))
+        case .file(let path): return .image(NSWorkspace.shared.icon(forFile: path))
+        case .link: return .symbol("globe")
+        case .shortcut: return .symbol("square.2.layers.3d.fill")
+        case .keys(let combo): return .keys(combo.label)
+        case .system(let action):
+            switch action {
+            case .playPause: return .symbol("playpause.fill")
+            case .nextTrack: return .symbol("forward.fill")
+            case .previousTrack: return .symbol("backward.fill")
+            case .mute: return .symbol("speaker.slash.fill")
+            case .screenshot: return .symbol("camera.viewfinder")
+            case .missionControl: return .symbol("rectangle.3.group.fill")
+            case .sleepDisplay: return .symbol("moon.fill")
+            case .keepAwake: return .symbol("cup.and.saucer.fill")
+            }
+        }
+    }
+
+    // MARK: Running
+
+    static func run(_ item: StripItem) {
+        switch item.kind {
+        case .app(let id):
+            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return NSSound.beep() }
+            NSWorkspace.shared.openApplication(at: url, configuration: .init())
+        case .file(let path):
+            if !NSWorkspace.shared.open(URL(fileURLWithPath: path)) { NSSound.beep() }
+        case .link(let link):
+            guard let url = URL(string: link), NSWorkspace.shared.open(url) else { return NSSound.beep() }
+        case .shortcut(let name):
+            launch("/usr/bin/shortcuts", ["run", name])
+        case .keys(let combo):
+            press(combo)
+        case .system(let action):
+            run(action)
+        }
+    }
+
+    private static func run(_ action: SystemAction) {
+        switch action {
+        case .playPause: media(2)
+        case .nextTrack: media(4)
+        case .previousTrack: media(5)
+        case .mute:
+            let volume = VolumeControl()
+            volume.setMuted(!volume.isMuted)
+        case .screenshot: launch("/usr/bin/open", ["-b", "com.apple.screenshot.launcher"])
+        case .missionControl: launch("/usr/bin/open", ["-b", "com.apple.exposelauncher"])
+        case .sleepDisplay: launch("/usr/bin/pmset", ["displaysleepnow"])
+        case .keepAwake: KeepAwake.shared.toggle()
+        }
+    }
+
+    private static func launch(_ path: String, _ arguments: [String]) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: path)
+        process.arguments = arguments
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        do { try process.run() } catch { NSSound.beep() }
+    }
+
+    private static let sendMediaCommand: (@convention(c) (Int32, CFDictionary?) -> Bool)? =
+        PrivateFramework("MediaRemote").function("MRMediaRemoteSendCommand")
+
+    private static func media(_ command: Int32) {
+        if sendMediaCommand?(command, nil) != true { NSSound.beep() }
+    }
+
+    // MARK: Keyboard shortcuts
+
+    /// Only keyboard shortcuts need Accessibility access; everything else works without it.
+    static var canPressKeys: Bool { AXIsProcessTrusted() }
+
+    static func requestKeyAccess() {
+        let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+        _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+    }
+
+    private static func press(_ combo: KeyCombo) {
+        guard canPressKeys else { return requestKeyAccess() }
+        let flags = CGEventFlags(rawValue: UInt64(combo.modifiers))
+        for down in [true, false] {
+            let event = CGEvent(keyboardEventSource: nil, virtualKey: combo.keyCode, keyDown: down)
+            event?.flags = flags
+            event?.post(tap: .cghidEventTap)
+        }
+    }
+
+    /// Names of the user's shortcuts from the Shortcuts app.
+    static func shortcutNames() async -> [String] {
+        await Task.detached {
+            let process = Process(), pipe = Pipe()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/shortcuts")
+            process.arguments = ["list"]
+            process.standardOutput = pipe
+            process.standardError = FileHandle.nullDevice
+            guard (try? process.run()) != nil else { return [] }
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            return String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init).sorted()
+        }.value
+    }
+}
