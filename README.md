@@ -12,6 +12,8 @@
 
 ### [Download for Mac](https://github.com/liborvyleta/Brinkpad/releases/latest/download/Brinkpad.dmg)
 
+<img src="docs/demo.gif" width="720" alt="A finger slides along each edge of the trackpad: the volume, the brightness and the keyboard light change, then an app is picked from the strip">
+
 </div>
 
 ## Slide a finger along an edge
