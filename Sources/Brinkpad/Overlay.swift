@@ -61,7 +61,7 @@ final class Overlay {
         hide(after: 1.4)
     }
 
-    func showMessage(_ text: LocalizedStringKey, symbol: String) {
+    func showMessage(_ text: String, symbol: String) {
         show(MessageView(text: text, symbol: symbol), at: .menuBar)
         hide(after: 1.4)
     }

@@ -69,7 +69,7 @@ private struct IndicatorBackground: View {
 
 /// A few words in the look of the level indicator.
 struct MessageView: View {
-    let text: LocalizedStringKey
+    let text: String
     let symbol: String
     var color = Color.white
 
@@ -77,9 +77,9 @@ struct MessageView: View {
     /// - Parameter isMuted: nil when the microphone can't be turned off.
     static func microphone(isMuted: Bool?) -> MessageView {
         switch isMuted {
-        case true?: return MessageView(text: "Microphone Off", symbol: "mic.slash.fill", color: .red)
-        case false?: return MessageView(text: "Microphone On", symbol: "mic.fill")
-        case nil: return MessageView(text: "Not available", symbol: "mic.slash.fill")
+        case true?: return MessageView(text: String(localized: "Microphone Off"), symbol: "mic.slash.fill", color: .red)
+        case false?: return MessageView(text: String(localized: "Microphone On"), symbol: "mic.fill")
+        case nil: return MessageView(text: String(localized: "Not available"), symbol: "mic.slash.fill")
         }
     }
 
@@ -91,7 +91,7 @@ struct MessageView: View {
                     .font(.system(size: 25, weight: .medium))
                     .foregroundStyle(color)
                     .frame(width: 34)
-                Text(text)
+                Text(verbatim: text)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)

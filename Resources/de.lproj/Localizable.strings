@@ -26,6 +26,7 @@
 "Click a corner in the picture to change it." = "Klicke im Bild auf eine Ecke, um sie zu ändern.";
 "Close Tab" = "Tab schließen";
 "Command Palette" = "Befehlspalette";
+"Corner size" = "Größe der Ecken";
 "Corners" = "Ecken";
 "Custom" = "Eigene";
 "Downloads" = "Downloads";
@@ -46,6 +47,7 @@
 "Keyboard Light" = "Tastaturlicht";
 "Keyboard Shortcut…" = "Tastaturkurzbefehl …";
 "Language" = "Sprache";
+"Large" = "Groß";
 "Leave Call" = "Anruf verlassen";
 "Left Edge" = "Linker Rand";
 "Lets Brinkpad press the keys of your shortcuts and of meeting apps. Everything else works without it." = "Damit drückt Brinkpad die Tasten deiner Kurzbefehle und von Meeting-Apps. Alles andere funktioniert auch ohne.";
@@ -112,6 +114,7 @@
 "Sidebar" = "Seitenleiste";
 "Slide one finger along an edge, or press a corner. Hold ⌥ for finer control." = "Streiche mit einem Finger am Rand entlang oder drücke auf eine Ecke. Mit ⌥ geht es feiner.";
 "Slow" = "Langsam";
+"Small" = "Klein";
 "Source Code" = "Quellcode";
 "Stop" = "Stoppen";
 "Strip" = "Leiste";

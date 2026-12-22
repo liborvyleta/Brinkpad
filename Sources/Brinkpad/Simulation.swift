@@ -73,8 +73,40 @@ enum Simulation {
         return passed
     }
 
+    /// Presses a corner while a thumb rests, with a button that is only pretended.
+    private static func press(_ gestures: GestureController, _ check: (String, Bool, String) -> Void) {
+        var preferences = Preferences()
+        preferences.ignoreWhileTyping = false
+        preferences.corners = [.topRight: StripItem(kind: .system(.keepAwake))]
+        gestures.apply(preferences)
+        var isDown = false
+        gestures.isButtonDown = { isDown }
+        let wasAwake = KeepAwake.shared.isOn
+        for i in 0..<30 {
+            isDown = i >= 20
+            let finger = Touch(id: 2, x: 112 - Double(i) * 0.1, y: 73, diameter: 10 + Double(i) * 0.5)
+            let thumb = Touch(id: 1, x: 60, y: 8, diameter: 14)
+            gestures.handle(
+                device: 1, touches: i < 5 ? [thumb] : [thumb, finger], pad: pad, time: ProcessInfo.processInfo.systemUptime)
+            wait(0.008)
+        }
+        let didRun = KeepAwake.shared.isOn != wasAwake
+        let isCaught = NSApp.window(withWindowNumber: NSWindow.windowNumber(at: NSEvent.mouseLocation, belowWindowWithWindowNumber: 0)) != nil
+        isDown = false
+        gestures.handle(device: 1, touches: [], pad: pad, time: ProcessInfo.processInfo.systemUptime)
+        wait(0.6)
+        check("corner press with a resting thumb", didRun, "")
+        check("  click is caught", isCaught, "")
+        if KeepAwake.shared.isOn != wasAwake { KeepAwake.shared.toggle() }
+        gestures.isButtonDown = { false }
+        preferences.corners = [.topLeft: StripItem(kind: .system(.microphone))]
+        preferences.cornerPress = false
+        gestures.apply(preferences)
+    }
+
     /// Turns the microphone off and on again, unless an app is using it.
     private static func cornerTap(_ gestures: GestureController, _ check: (String, Bool, String) -> Void) {
+        press(gestures, check)
         guard let microphone = AudioDevice.defaultInput, !microphone.isInUse, !microphone.isSilent else {
             print("skip corner tap, the microphone is in use, off or missing")
             return

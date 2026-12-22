@@ -3,6 +3,7 @@ import AppKit
 /// Catches the click that a tap or a press in a corner makes, so that muting the
 /// microphone never also clicks whatever is under the pointer.
 ///
+/// It is large because the pointer moves a little while a finger presses.
 /// An invisible window under the pointer needs no permission, unlike an event tap.
 @MainActor
 final class ClickShield {
@@ -11,7 +12,7 @@ final class ClickShield {
 
     init() {
         panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 40, height: 40),
+            contentRect: NSRect(x: 0, y: 0, width: 600, height: 600),
             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         // Fully transparent windows let clicks through.

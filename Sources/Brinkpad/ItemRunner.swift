@@ -123,8 +123,9 @@ enum ItemRunner {
         guard let app = NSWorkspace.shared.frontmostApplication, let id = app.bundleIdentifier,
               let keys = MeetingShortcut.keys(for: action, bundleID: id, windowTitle: windowTitle(of: app)),
               let combo = KeyCombo(keys)
-        else { return Overlay.shared.showMessage("Nothing to switch in this app", symbol: symbol(action)) }
+        else { return Overlay.shared.showMessage(String(localized: "Nothing to switch in this app"), symbol: symbol(action)) }
         press(combo)
+        Overlay.shared.showMessage(title(action), symbol: symbol(action))
     }
 
     private static func windowTitle(of app: NSRunningApplication) -> String? {

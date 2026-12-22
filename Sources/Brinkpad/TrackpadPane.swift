@@ -82,6 +82,13 @@ private struct CornerSection: View {
                     Text("Light Touch").tag(false)
                 }
                 .pickerStyle(.segmented)
+                Slider(value: $store.value.cornerSize, in: 8...20, step: 1) {
+                    Text("Corner size")
+                } minimumValueLabel: {
+                    Text("Small")
+                } maximumValueLabel: {
+                    Text("Large")
+                }
             }
         } footer: {
             if pressesKeys {
@@ -151,7 +158,7 @@ private struct PadEditor: View {
             menu(.right).padding(.trailing, inset).frame(maxWidth: .infinity, alignment: .trailing)
             ForEach(PadCorner.allCases, id: \.self) { corner in
                 cornerMenu(corner)
-                    .padding(8)
+                    .padding(max(6, (store.value.cornerSize * width / preview.pad.width - 28) / 2))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: corner.alignment)
             }
         }
@@ -264,7 +271,17 @@ private struct PadPicture: View {
             inside.clip(to: shape)
             let strip = preferences.edgeWidth * scale
             // Bars stop short of the corners, which have their own buttons.
-            let gap = max(40, strip + 6), pad = 4.0
+            let corner = preferences.cornerSize * scale
+            let gap = max(preferences.corners.isEmpty ? 40 : corner + 4, strip + 6), pad = 4.0
+            for place in preferences.corners.keys {
+                let zone = CGRect(
+                    x: place.edges.side == .left ? 0 : size.width - corner,
+                    y: place.edges.end == .top ? 0 : size.height - corner, width: corner, height: corner)
+                let isTouched = preview.touches.contains { preview.pad.corner(of: $0, size: preferences.cornerSize) == place }
+                inside.fill(
+                    Path(roundedRect: zone, cornerRadius: 14, style: .continuous),
+                    with: .color(isTouched ? .accentColor.opacity(0.45) : .primary.opacity(0.07)))
+            }
             for edge in PadEdge.allCases where preferences[edge] != .none {
                 let zone: CGRect
                 switch edge {

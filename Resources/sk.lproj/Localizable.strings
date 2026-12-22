@@ -26,6 +26,7 @@
 "Click a corner in the picture to change it." = "Roh zmeníš kliknutím na obrázku.";
 "Close Tab" = "Zavrieť panel";
 "Command Palette" = "Paleta príkazov";
+"Corner size" = "Veľkosť rohov";
 "Corners" = "Rohy";
 "Custom" = "Vlastné";
 "Downloads" = "Stiahnuté";
@@ -46,6 +47,7 @@
 "Keyboard Light" = "Podsvietenie kláves";
 "Keyboard Shortcut…" = "Klávesová skratka…";
 "Language" = "Jazyk";
+"Large" = "Veľké";
 "Leave Call" = "Ukončiť hovor";
 "Left Edge" = "Ľavý okraj";
 "Lets Brinkpad press the keys of your shortcuts and of meeting apps. Everything else works without it." = "Dovolí Brinkpadu stláčať klávesy tvojich skratiek a aplikácií na stretnutia. Všetko ostatné funguje aj bez toho.";
@@ -112,6 +114,7 @@
 "Sidebar" = "Bočný panel";
 "Slide one finger along an edge, or press a corner. Hold ⌥ for finer control." = "Prejdi jedným prstom po okraji alebo stlač roh. S klávesom ⌥ je ovládanie jemnejšie.";
 "Slow" = "Pomalá";
+"Small" = "Malé";
 "Source Code" = "Zdrojový kód";
 "Stop" = "Zastaviť";
 "Strip" = "Lišta";
