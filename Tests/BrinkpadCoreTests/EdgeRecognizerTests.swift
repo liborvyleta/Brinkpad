@@ -1,0 +1,128 @@
+import XCTest
+@testable import BrinkpadCore
+
+final class EdgeRecognizerTests: XCTestCase {
+    private let pad = PadSize(width: 119, height: 80)
+
+    /// Feeds one finger along a path, then lifts it. Frames are 8 ms apart.
+    private func slide(
+        _ r: inout EdgeRecognizer, _ points: [(Double, Double)], step: Double = 0.008,
+        lift: Bool = true, blocked: Bool = false
+    ) -> [EdgeRecognizer.Event] {
+        var events: [EdgeRecognizer.Event] = []
+        var time = 0.0
+        for (x, y) in points {
+            if let e = r.process([Touch(id: 1, x: x, y: y)], pad: pad, time: time, isBlocked: { blocked }) {
+                events.append(e)
+            }
+            time += step
+        }
+        if lift, let e = r.process([], pad: pad, time: time) { events.append(e) }
+        return events
+    }
+
+    private func edge(_ events: [EdgeRecognizer.Event]) -> PadEdge? {
+        for case .began(let edge, _) in events { return edge }
+        return nil
+    }
+
+    private func line(_ from: (Double, Double), _ to: (Double, Double), _ n: Int = 20) -> [(Double, Double)] {
+        (0...n).map {
+            let t = Double($0) / Double(n)
+            return (from.0 + (to.0 - from.0) * t, from.1 + (to.1 - from.1) * t)
+        }
+    }
+
+    func testEveryEdgeIsRecognized() {
+        let cases: [(PadEdge, (Double, Double), (Double, Double))] = [
+            (.left, (2, 20), (2, 60)), (.right, (117, 60), (117, 20)),
+            (.top, (30, 78), (90, 78)), (.bottom, (90, 2), (30, 2)),
+        ]
+        for (expected, from, to) in cases {
+            var r = EdgeRecognizer()
+            let events = slide(&r, line(from, to))
+            XCTAssertEqual(edge(events), expected)
+            XCTAssertEqual(events.last, .ended(expected, cancelled: false))
+            XCTAssertFalse(r.isActive)
+        }
+    }
+
+    func testDeltasAddUpToTheTravelAfterActivation() {
+        var r = EdgeRecognizer()
+        let events = slide(&r, line((117, 20), (117, 60), 40))
+        let total = events.reduce(0.0) { sum, e in
+            if case .moved(_, let delta, _) = e { return sum + delta }
+            return sum
+        }
+        XCTAssertEqual(total, 38, accuracy: 0.001)
+    }
+
+    func testPointingFromTheMiddleOntoAnEdgeIsIgnored() {
+        var r = EdgeRecognizer()
+        XCTAssertTrue(slide(&r, line((60, 40), (118, 40)) + line((118, 40), (118, 70))).isEmpty)
+    }
+
+    func testMovingInwardsFromAnEdgeIsPointing() {
+        var r = EdgeRecognizer()
+        XCTAssertNil(edge(slide(&r, line((2, 40), (60, 42)))))
+    }
+
+    func testCornerFollowsTheDirectionOfTravel() {
+        var a = EdgeRecognizer(), b = EdgeRecognizer()
+        XCTAssertEqual(edge(slide(&a, line((117, 2), (117, 50)))), .right)
+        XCTAssertEqual(edge(slide(&b, line((117, 2), (60, 2)))), .bottom)
+    }
+
+    func testRestingThumbNeverStartsASlide() {
+        var r = EdgeRecognizer()
+        let rest = Array(repeating: (60.0, 2.0), count: 200) // 1.6 s
+        XCTAssertNil(edge(slide(&r, rest + line((60, 2), (100, 2)))))
+    }
+
+    func testTwoFingersAreLeftToTheSystem() {
+        var r = EdgeRecognizer()
+        for i in 0..<20 {
+            let y = 20 + Double(i) * 2
+            let e = r.process([Touch(id: 1, x: 117, y: y), Touch(id: 2, x: 100, y: y)], pad: pad, time: Double(i) * 0.008)
+            XCTAssertNil(e)
+        }
+        // Lifting one finger must not turn the other one into a slide.
+        XCTAssertNil(r.process([Touch(id: 1, x: 117, y: 62)], pad: pad, time: 0.2))
+        XCTAssertNil(r.process([Touch(id: 1, x: 117, y: 75)], pad: pad, time: 0.21))
+    }
+
+    func testSecondFingerDoesNotInterruptARunningSlide() {
+        var r = EdgeRecognizer()
+        _ = slide(&r, line((117, 20), (117, 40)), lift: false)
+        let e = r.process([Touch(id: 1, x: 117, y: 42), Touch(id: 2, x: 50, y: 40)], pad: pad, time: 1)
+        guard case .moved(.right, let delta, _) = e else { return XCTFail("\(String(describing: e))") }
+        XCTAssertEqual(delta, 2, accuracy: 0.001)
+    }
+
+    func testPalmIsNotAFinger() {
+        var r = EdgeRecognizer()
+        for i in 0..<20 {
+            let t = Touch(id: 1, x: 3, y: 20 + Double(i) * 2, diameter: 28)
+            XCTAssertNil(r.process([t], pad: pad, time: Double(i) * 0.008))
+        }
+    }
+
+    func testBlockedWhileTyping() {
+        var r = EdgeRecognizer()
+        XCTAssertTrue(slide(&r, line((117, 20), (117, 60)), blocked: true).isEmpty)
+    }
+
+    func testDisabledEdgeDoesNothing() {
+        var config = EdgeRecognizer.Config()
+        config.edges = [.left]
+        var r = EdgeRecognizer(config: config)
+        XCTAssertTrue(slide(&r, line((117, 20), (117, 60))).isEmpty)
+    }
+
+    func testResetCancelsARunningSlide() {
+        var r = EdgeRecognizer()
+        _ = slide(&r, line((2, 20), (2, 60)), lift: false)
+        XCTAssertEqual(r.reset(), .ended(.left, cancelled: true))
+        XCTAssertNil(r.reset())
+    }
+}

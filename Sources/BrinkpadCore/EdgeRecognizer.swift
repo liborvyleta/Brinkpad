@@ -1,0 +1,139 @@
+import Foundation
+
+/// Turns raw touch frames into edge slides.
+///
+/// A slide has to start with a single finger landing inside an edge strip and
+/// then travelling along that edge. Anything else (pointing, scrolling, a thumb
+/// resting on the pad, a palm) is left alone until every finger has lifted.
+public struct EdgeRecognizer: Sendable {
+    public struct Config: Equatable, Sendable {
+        /// Edges that currently do something.
+        public var edges: Set<PadEdge> = Set(PadEdge.allCases)
+        /// Width of the strips in millimetres.
+        public var edgeWidth = 5.0
+        /// Travel along the edge before a slide begins.
+        public var activationDistance = 2.0
+        /// A finger that sits still for longer than this is resting, not sliding.
+        public var restTimeout = 1.0
+        /// Contacts larger than this are palms.
+        public var palmDiameter = 20.0
+
+        public init() {}
+    }
+
+    public enum Event: Equatable, Sendable {
+        /// A finger landed in a strip. It may or may not turn into a slide.
+        case landed
+        case began(PadEdge, Position)
+        case moved(PadEdge, delta: Double, Position)
+        case ended(PadEdge, cancelled: Bool)
+    }
+
+    public struct Position: Equatable, Sendable {
+        /// 0...1 along the edge.
+        public var fraction: Double
+        /// Distance from the edge in millimetres.
+        public var inset: Double
+
+        public init(fraction: Double, inset: Double) {
+            self.fraction = fraction
+            self.inset = inset
+        }
+    }
+
+    private enum State {
+        case idle
+        case candidate(edges: [PadEdge], start: Touch, time: Double)
+        case active(edge: PadEdge, last: Touch)
+        /// Not ours. Wait until the trackpad is empty.
+        case ignoring
+    }
+
+    public var config: Config
+    private var state = State.idle
+
+    public init(config: Config = Config()) {
+        self.config = config
+    }
+
+    public var isActive: Bool {
+        if case .active = state { return true }
+        return false
+    }
+
+    /// Drops the current gesture, for example when the trackpad disconnects.
+    public mutating func reset() -> Event? {
+        defer { state = .idle }
+        if case .active(let edge, _) = state { return .ended(edge, cancelled: true) }
+        return nil
+    }
+
+    /// - Parameter isBlocked: true while typing or holding the button. Only
+    ///   asked when it matters, never on every frame.
+    public mutating func process(
+        _ all: [Touch], pad: PadSize, time: Double, isBlocked: () -> Bool = { false }
+    ) -> Event? {
+        let touches = all.filter { $0.diameter < config.palmDiameter }
+
+        switch state {
+        case .idle:
+            guard !touches.isEmpty else { return nil }
+            guard touches.count == 1, let touch = touches.first else {
+                state = .ignoring
+                return nil
+            }
+            // In a corner two edges qualify; the direction of travel decides.
+            let edges = PadEdge.allCases.filter {
+                config.edges.contains($0) && pad.inset(of: touch, from: $0) <= config.edgeWidth
+            }
+            guard !edges.isEmpty, !isBlocked() else {
+                state = .ignoring
+                return nil
+            }
+            state = .candidate(edges: edges, start: touch, time: time)
+            return .landed
+
+        case .candidate(let edges, let start, let startTime):
+            guard !touches.isEmpty else {
+                state = .idle
+                return nil
+            }
+            guard touches.count == 1, let touch = touches.first, touch.id == start.id,
+                  time - startTime <= config.restTimeout
+            else {
+                state = .ignoring
+                return nil
+            }
+            let dx = abs(touch.x - start.x), dy = abs(touch.y - start.y)
+            guard max(dx, dy) >= config.activationDistance else { return nil }
+            let edge = edges.first {
+                $0.isVertical ? dy >= 2 * dx : dx >= 2 * dy
+            }
+            guard let edge, !isBlocked() else {
+                state = .ignoring
+                return nil
+            }
+            state = .active(edge: edge, last: touch)
+            return .began(edge, position(of: touch, edge, pad))
+
+        case .active(let edge, let last):
+            // Extra fingers don't disturb a slide that is already running.
+            guard let touch = all.first(where: { $0.id == last.id }) else {
+                state = all.isEmpty ? .idle : .ignoring
+                return .ended(edge, cancelled: false)
+            }
+            state = .active(edge: edge, last: touch)
+            let delta = pad.along(touch, edge) - pad.along(last, edge)
+            return .moved(edge, delta: delta, position(of: touch, edge, pad))
+
+        case .ignoring:
+            if all.isEmpty { state = .idle }
+            return nil
+        }
+    }
+
+    private func position(of touch: Touch, _ edge: PadEdge, _ pad: PadSize) -> Position {
+        let fraction = pad.along(touch, edge) / pad.length(of: edge)
+        return Position(fraction: min(max(fraction, 0), 1), inset: pad.inset(of: touch, from: edge))
+    }
+}

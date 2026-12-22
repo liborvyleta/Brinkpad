@@ -7,5 +7,6 @@ let package = Package(
     targets: [
         // Pure logic: no AppKit, no hardware, fully unit tested.
         .target(name: "BrinkpadCore"),
+        .testTarget(name: "BrinkpadCoreTests", dependencies: ["BrinkpadCore"]),
     ]
 )
