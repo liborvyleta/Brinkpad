@@ -5,6 +5,8 @@ let package = Package(
     name: "Brinkpad",
     platforms: [.macOS(.v14)],
     targets: [
+        // Struct layout of Apple's private multitouch frames.
+        .target(name: "CMultitouch"),
         // Pure logic: no AppKit, no hardware, fully unit tested.
         .target(name: "BrinkpadCore"),
         .testTarget(name: "BrinkpadCoreTests", dependencies: ["BrinkpadCore"]),
