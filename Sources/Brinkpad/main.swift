@@ -1,1 +1,15 @@
 import AppKit
+
+MainActor.assumeIsolated {
+    // For scripts: turns "Open at login" on.
+    if CommandLine.arguments.contains("--open-at-login") {
+        let on = LoginItem.set(true)
+        print("Open at login:", on ? "on" : "refused by macOS")
+        exit(on ? 0 : 1)
+    }
+    let app = NSApplication.shared
+    let delegate = AppDelegate()
+    app.delegate = delegate
+    app.setActivationPolicy(.accessory)
+    withExtendedLifetime(delegate) { app.run() }
+}
