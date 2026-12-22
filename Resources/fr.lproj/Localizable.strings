@@ -59,10 +59,12 @@
 "No items yet" = "Aucun élément pour l’instant";
 "Not available" = "Non disponible";
 "Nothing" = "Rien";
+"On" = "Activé";
 "Open at login" = "Ouvrir à la connexion";
 "Panel" = "Panneau";
 "Pause" = "Suspendre";
 "Pause in these apps" = "Suspendre dans ces apps";
+"Paused" = "En pause";
 "Play or Pause" = "Lecture ou pause";
 "Press the keyboard shortcut" = "Appuyez sur le raccourci clavier";
 "Previous Tab" = "Onglet précédent";

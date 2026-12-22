@@ -9,6 +9,13 @@ final class TouchPreview: ObservableObject {
     @Published var pad = PadSize(width: 119, height: 80)
 }
 
+/// Whether the edges work at all, shared by the menu bar and Settings.
+@MainActor
+final class AppStatus: ObservableObject {
+    @Published var isPaused = false { didSet { onChange?(isPaused) } }
+    var onChange: ((Bool) -> Void)?
+}
+
 /// A white symbol on a coloured square, as in System Settings.
 struct Tile: View {
     let symbol: String

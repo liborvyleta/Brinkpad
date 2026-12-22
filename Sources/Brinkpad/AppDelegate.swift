@@ -10,7 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var touches: TouchSource?
     private var statusItem: NSStatusItem?
     private var settingsWindow: NSWindow?
-    private var isPaused = false
+    private let status = AppStatus()
+    private var pauseItem: NSMenuItem?
     private var awakeItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -55,7 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             systemSymbolName: "rectangle.inset.filled", accessibilityDescription: "Brinkpad")
 
         let menu = NSMenu()
-        menu.addItem(withTitle: String(localized: "Pause"), action: #selector(togglePause), keyEquivalent: "")
+        pauseItem = menu.addItem(withTitle: String(localized: "Pause"), action: #selector(togglePause), keyEquivalent: "")
         awakeItem = menu.addItem(
             withTitle: String(localized: "Keep Mac Awake"), action: #selector(toggleAwake), keyEquivalent: "")
         menu.addItem(.separator())
@@ -66,6 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         for entry in menu.items where entry.action != #selector(NSApplication.terminate) { entry.target = self }
         item.menu = menu
         statusItem = item
+        status.onChange = { [weak self] in self?.showPaused($0) }
         KeepAwake.shared.onChange = { [weak self] in self?.showAwake($0) }
     }
 
@@ -78,9 +80,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             accessibilityDescription: "Brinkpad")
     }
 
-    @objc private func togglePause(_ sender: NSMenuItem) {
-        isPaused.toggle()
-        sender.state = isPaused ? .on : .off
+    @objc private func togglePause() { status.isPaused.toggle() }
+
+    private func showPaused(_ isPaused: Bool) {
+        pauseItem?.state = isPaused ? .on : .off
         statusItem?.button?.appearsDisabled = isPaused
         gestures.setPaused(isPaused)
     }
@@ -90,10 +93,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc private func openSettings() {
         if settingsWindow == nil {
             let window = NSWindow(contentViewController: NSHostingController(
-                rootView: SettingsView(store: store, preview: preview)))
+                rootView: SettingsView(store: store, preview: preview, status: status)))
             window.title = "Brinkpad"
             window.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
             window.toolbarStyle = .unified
+            window.titlebarSeparatorStyle = .none
             window.isReleasedWhenClosed = false
             window.delegate = self
             window.center()

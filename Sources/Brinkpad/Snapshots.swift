@@ -10,6 +10,7 @@ enum Snapshots {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
         app.activate(ignoringOtherApps: true)
+        app.applicationIconImage = NSImage(contentsOfFile: "Resources/AppIcon.icns")
         let store = PreferencesStore(persists: false)
         let preview = TouchPreview()
         preview.touches = [Touch(id: 1, x: 116.5, y: 52, diameter: 9)]
@@ -24,7 +25,7 @@ enum Snapshots {
             }
             for (pane, name) in [(SettingsPane.trackpad, "trackpad"), (.strip, "strip-settings"),
                                  (.general, "general"), (.about, "about")] {
-                save(SettingsView(store: store, preview: preview, pane: pane), name, window: true)
+                save(SettingsView(store: store, preview: preview, status: AppStatus(), pane: pane), name, window: true)
             }
             save(LevelView(level: 0.62, action: .volume, isVertical: true).padding(24), "volume")
             save(LevelView(level: 0.4, action: .keyboardLight, isVertical: false).padding(24), "keyboard")
@@ -70,6 +71,7 @@ enum Snapshots {
             contentRect: NSRect(origin: .zero, size: host.fittingSize),
             styleMask: titled ? [.titled, .closable, .miniaturizable, .fullSizeContentView] : [.borderless], backing: .buffered, defer: false)
         window.title = "Brinkpad"
+        window.titlebarSeparatorStyle = .none
         window.isReleasedWhenClosed = false
         if !titled {
             window.isOpaque = false
