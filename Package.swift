@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Brinkpad",
+    defaultLocalization: "en",
     platforms: [.macOS(.v14)],
     targets: [
         // Struct layout of Apple's private multitouch frames.
