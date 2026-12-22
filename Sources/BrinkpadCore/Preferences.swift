@@ -5,7 +5,7 @@ public enum EdgeAction: String, Codable, CaseIterable, Sendable {
 }
 
 public enum SystemAction: String, Codable, CaseIterable, Sendable {
-    case playPause, nextTrack, previousTrack, mute, screenshot, missionControl, sleepDisplay, keepAwake
+    case playPause, nextTrack, previousTrack, mute, screenshot, missionControl, sleepDisplay, keepAwake, microphone
 }
 
 public struct KeyCombo: Codable, Equatable, Sendable {
@@ -63,6 +63,9 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var right = EdgeAction.volume
     public var top = EdgeAction.keyboardLight
     public var bottom = EdgeAction.strip
+
+    /// What a tap in a corner does. Corners that aren't listed do nothing.
+    public var corners: [PadCorner: SystemAction] = [:]
 
     public var edgeWidth = 5.0
     public var sensitivity = 1.0
@@ -124,6 +127,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         right = read(.right, d.right)
         top = read(.top, d.top)
         bottom = read(.bottom, d.bottom)
+        corners = read(.corners, d.corners)
         edgeWidth = min(max(read(.edgeWidth, d.edgeWidth), 3), 12)
         sensitivity = min(max(read(.sensitivity, d.sensitivity), 0.5), 2)
         steps = read(.steps, d.steps)

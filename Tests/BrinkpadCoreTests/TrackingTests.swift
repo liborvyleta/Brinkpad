@@ -86,6 +86,7 @@ final class TrackingTests: XCTestCase {
             StripItem(kind: .app(bundleID: "com.apple.finder")),
             StripItem(kind: .keys(KeyCombo(keyCode: 17, modifiers: 1 << 20, label: "⌘T")), title: "New Tab"),
         ]
+        p.corners = [.topLeft: .microphone]
         p.appStrips["com.apple.Safari"] = [StripItem(kind: .system(.mute))]
         let copy = try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(p))
         XCTAssertEqual(copy, p)
@@ -99,6 +100,7 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(p.right, .volume)
         XCTAssertEqual(p.edgeWidth, 12)
         XCTAssertEqual(p.indicator, .system)
+        XCTAssertEqual(p.corners, [:])
     }
 
     func testAppStripReplacesTheMainOne() {

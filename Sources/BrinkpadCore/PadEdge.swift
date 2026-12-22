@@ -6,6 +6,20 @@ public enum PadEdge: String, Codable, CaseIterable, Sendable {
     public var isVertical: Bool { self == .left || self == .right }
 }
 
+public enum PadCorner: String, Codable, CodingKeyRepresentable, CaseIterable, Sendable {
+    case topLeft, topRight, bottomLeft, bottomRight
+
+    /// The side edge and the horizontal edge that meet here.
+    public var edges: (side: PadEdge, end: PadEdge) {
+        switch self {
+        case .topLeft: return (.left, .top)
+        case .topRight: return (.right, .top)
+        case .bottomLeft: return (.left, .bottom)
+        case .bottomRight: return (.right, .bottom)
+        }
+    }
+}
+
 /// A finger on the trackpad, in millimetres from the bottom-left corner.
 public struct Touch: Equatable, Sendable {
     public var id: Int
@@ -38,6 +52,13 @@ public struct PadSize: Equatable, Sendable {
         case .right: return width - touch.x
         case .bottom: return touch.y
         case .top: return height - touch.y
+        }
+    }
+
+    /// The corner a touch is in, if it is within `size` of both of its edges.
+    public func corner(of touch: Touch, size: Double) -> PadCorner? {
+        PadCorner.allCases.first {
+            inset(of: touch, from: $0.edges.side) <= size && inset(of: touch, from: $0.edges.end) <= size
         }
     }
 

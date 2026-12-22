@@ -125,4 +125,70 @@ final class EdgeRecognizerTests: XCTestCase {
         XCTAssertEqual(r.reset(), .ended(.left, cancelled: true))
         XCTAssertNil(r.reset())
     }
+
+    // MARK: Corners
+
+    private func cornerRecognizer(_ corners: Set<PadCorner> = [.topLeft]) -> EdgeRecognizer {
+        var config = EdgeRecognizer.Config()
+        config.corners = corners
+        return EdgeRecognizer(config: config)
+    }
+
+    private func rest(_ x: Double, _ y: Double, frames: Int) -> [(Double, Double)] {
+        Array(repeating: (x, y), count: frames)
+    }
+
+    func testTapInEveryCorner() {
+        let cases: [(PadCorner, Double, Double)] = [
+            (.topLeft, 7, 73), (.topRight, 112, 73), (.bottomLeft, 7, 7), (.bottomRight, 112, 7),
+        ]
+        for (corner, x, y) in cases {
+            var r = cornerRecognizer(Set(PadCorner.allCases))
+            XCTAssertEqual(slide(&r, rest(x, y, frames: 12)), [.landed, .tapped(corner)])
+            XCTAssertFalse(r.isCornerPending)
+        }
+    }
+
+    func testCornersAreOffUntilChosen() {
+        var r = EdgeRecognizer(), other = cornerRecognizer([.topRight])
+        XCTAssertEqual(slide(&r, rest(2, 78, frames: 12)), [.landed])
+        XCTAssertEqual(slide(&other, rest(7, 73, frames: 12)), [])
+    }
+
+    func testSlideFromACornerIsNotATap() {
+        var r = cornerRecognizer()
+        let events = slide(&r, line((2, 78), (2, 30)))
+        XCTAssertEqual(edge(events), .left)
+        XCTAssertFalse(events.contains(.tapped(.topLeft)))
+    }
+
+    func testPointingFromACornerIsNotATap() {
+        var r = cornerRecognizer()
+        XCTAssertEqual(slide(&r, line((8, 72), (50, 40)), lift: false), [.landed])
+        XCTAssertFalse(r.isCornerPending)
+        XCTAssertNil(r.process([], pad: pad, time: 1))
+    }
+
+    func testRestingOrBrushingACornerIsNotATap() {
+        var long = cornerRecognizer(), short = cornerRecognizer()
+        XCTAssertEqual(slide(&long, rest(7, 73, frames: 100)), [.landed]) // 0.8 s
+        XCTAssertEqual(slide(&short, rest(7, 73, frames: 1)), [.landed])
+    }
+
+    func testTapWithASecondFingerOrWhileTypingIsIgnored() {
+        var r = cornerRecognizer(), typing = cornerRecognizer()
+        _ = slide(&r, rest(7, 73, frames: 5), lift: false)
+        XCTAssertNil(r.process([Touch(id: 1, x: 7, y: 73), Touch(id: 2, x: 60, y: 40)], pad: pad, time: 0.05))
+        XCTAssertNil(r.process([], pad: pad, time: 0.1))
+        XCTAssertEqual(slide(&typing, rest(7, 73, frames: 12), blocked: true), [])
+    }
+
+    func testTapNextToARestingPalmIsIgnored() {
+        var r = cornerRecognizer()
+        let palm = Touch(id: 2, x: 60, y: 10, diameter: 28)
+        for i in 0..<12 {
+            _ = r.process([Touch(id: 1, x: 7, y: 73), palm], pad: pad, time: Double(i) * 0.008)
+        }
+        XCTAssertNil(r.process([palm], pad: pad, time: 0.1))
+    }
 }
