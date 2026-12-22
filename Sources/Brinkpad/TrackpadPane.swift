@@ -13,22 +13,11 @@ struct TrackpadPane: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
             } footer: {
-                Text("Slide one finger along an edge, or tap a corner. Hold ⌥ for finer control.")
+                Text("Slide one finger along an edge, or press a corner. Hold ⌥ for finer control.")
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Section {
-                Picker(selection: microphoneCorner) {
-                    Text("Off").tag(PadCorner?.none)
-                    Divider()
-                    ForEach(PadCorner.allCases, id: \.self) { Text(verbatim: $0.title).tag(PadCorner?.some($0)) }
-                } label: {
-                    RowLabel(
-                        title: "Mute the microphone with a corner",
-                        detail: "For FaceTime and online meetings. One tap turns it off in every app, another one turns it back on.",
-                        symbol: "mic.slash.fill", color: .red)
-                }
-            }
+            CornerSection(store: store)
             Section("Feel") {
                 Slider(value: $store.value.sensitivity, in: 0.5...2, step: 0.25) {
                     Text("Sensitivity")
@@ -53,14 +42,66 @@ struct TrackpadPane: View {
     }
 }
 
-private extension TrackpadPane {
-    var microphoneCorner: Binding<PadCorner?> {
+/// Sets for all four corners at once; single corners are changed in the picture.
+private struct CornerSection: View {
+    @ObservedObject var store: PreferencesStore
+
+    private enum Choice: Hashable { case off, set(CornerSet), custom }
+
+    private var choice: Binding<Choice> {
         Binding {
-            PadCorner.allCases.first { store.value.corners[$0] == .microphone }
-        } set: { corner in
-            var corners = store.value.corners.filter { $0.value != .microphone }
-            if let corner { corners[corner] = .microphone }
-            store.value.corners = corners
+            if let set = store.value.cornerSet { return .set(set) }
+            return store.value.corners.isEmpty ? .off : .custom
+        } set: { choice in
+            switch choice {
+            case .off: store.value.use(nil)
+            case .set(let set):
+                store.value.use(set)
+                if needsKeyAccess { ItemRunner.requestKeyAccess() }
+            case .custom: break
+            }
+        }
+    }
+
+    private var pressesKeys: Bool { store.value.corners.values.contains { ItemRunner.pressesKeys($0.kind) } }
+    private var needsKeyAccess: Bool { pressesKeys && !ItemRunner.canPressKeys }
+
+    var body: some View {
+        Section {
+            Picker(selection: choice) {
+                Text("Off").tag(Choice.off)
+                Text("Video Calls").tag(Choice.set(.calls))
+                Text("Music").tag(Choice.set(.music))
+                if choice.wrappedValue == .custom { Text("Custom").tag(Choice.custom) }
+            } label: {
+                RowLabel(title: "Corners", detail: detail, symbol: symbol, color: .red)
+            }
+            if !store.value.corners.isEmpty {
+                Picker("React to", selection: $store.value.cornerPress) {
+                    Text("Press").tag(true)
+                    Text("Light Touch").tag(false)
+                }
+                .pickerStyle(.segmented)
+            }
+        } footer: {
+            if pressesKeys {
+                Text("The camera switches in Teams, Zoom and Google Meet, the background in Teams, while they are in front. This needs Accessibility access.")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private var symbol: String {
+        store.value.cornerSet == .music ? "music.note" : store.value.cornerSet == .calls ? "video.fill" : "rectangle.dashed"
+    }
+
+    private var detail: LocalizedStringKey {
+        switch choice.wrappedValue {
+        case .off: return "Mute yourself in a call or skip a song without leaving your work."
+        case .set(.calls): return "Microphone, camera, background and music, for calls and meetings."
+        case .set(.music): return "Previous and next track, play or pause, and mute."
+        case .custom: return "Click a corner in the picture to change it."
         }
     }
 }
@@ -94,7 +135,9 @@ private struct SetupSection: View {
 private struct PadEditor: View {
     @ObservedObject var store: PreferencesStore
     @ObservedObject var preview: TouchPreview
-
+    @State private var shortcuts: [String] = []
+    @State private var sheet: ItemSheet?
+    @State private var sheetCorner = PadCorner.topLeft
     private let width = 460.0
 
     var body: some View {
@@ -113,34 +156,31 @@ private struct PadEditor: View {
             }
         }
         .frame(width: width, height: height)
+        .task { shortcuts = await ItemRunner.shortcutNames() }
+        .itemSheet($sheet) { set($0, at: sheetCorner) }
     }
 
     private func cornerMenu(_ corner: PadCorner) -> some View {
-        let action = store.value.corners[corner]
+        let item = store.value.corners[corner]
         return Menu {
-            Picker(corner.title, selection: $store.value.corners[corner]) {
-                Text("Nothing").tag(SystemAction?.none)
-                ForEach(SystemAction.allCases, id: \.self) { action in
-                    Label(ItemRunner.title(action), systemImage: ItemRunner.symbol(action)).tag(SystemAction?.some(action))
-                }
+            Text(verbatim: corner.title)
+            Button("Nothing") { store.value.corners[corner] = nil }
+            ItemMenu(shortcuts: shortcuts, sheet: Binding { nil } set: { sheet = $0; sheetCorner = corner }) {
+                set($0, at: corner)
             }
-            .pickerStyle(.inline)
         } label: {
-            Image(systemName: action.map(ItemRunner.symbol) ?? "plus")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(action == nil ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.white))
-                .frame(width: 26, height: 26)
-                .background(
-                    action == nil ? AnyShapeStyle(.primary.opacity(0.06))
-                        : AnyShapeStyle((action == .microphone ? Color.red : .gray).gradient),
-                    in: .circle)
-                .contentShape(.circle)
+            CornerIcon(item: item)
         }
         .buttonStyle(.plain)
         .fixedSize()
-        .help(Text(verbatim: corner.title))
+        .help(Text(verbatim: "\(corner.title): \(item.map(ItemRunner.title) ?? String(localized: "Nothing"))"))
         .accessibilityLabel(corner.title)
-        .accessibilityValue(action.map(ItemRunner.title) ?? String(localized: "Nothing"))
+        .accessibilityValue(item.map(ItemRunner.title) ?? String(localized: "Nothing"))
+    }
+
+    private func set(_ kind: StripItem.Kind, at corner: PadCorner) {
+        store.value.corners[corner] = StripItem(kind: kind)
+        if ItemRunner.pressesKeys(kind), !ItemRunner.canPressKeys { ItemRunner.requestKeyAccess() }
     }
 
     private func menu(_ edge: PadEdge) -> some View {
@@ -171,6 +211,38 @@ private struct PadEditor: View {
         .fixedSize()
         .accessibilityLabel(edge.title)
         .accessibilityValue(action.title)
+    }
+}
+
+/// What a corner does, or a plus when it is free.
+private struct CornerIcon: View {
+    let item: StripItem?
+
+    var body: some View {
+        Group {
+            switch item.map(ItemRunner.icon) {
+            case .image(let image)?: Image(nsImage: image).resizable().frame(width: 28, height: 28)
+            case .symbol(let name)?: symbol(name).foregroundStyle(.white).background(color.gradient, in: .circle)
+            case .keys?: symbol("command").foregroundStyle(.white).background(Color.indigo.gradient, in: .circle)
+            case nil: symbol("plus").foregroundStyle(.tertiary).background(.primary.opacity(0.06), in: .circle)
+            }
+        }
+        .frame(width: 28, height: 28)
+        .contentShape(.circle)
+    }
+
+    private func symbol(_ name: String) -> some View {
+        Image(systemName: name).font(.system(size: 11, weight: .semibold)).frame(width: 28, height: 28)
+    }
+
+    private var color: Color {
+        switch item?.kind {
+        case .system(.microphone): return .red
+        case .system(.camera): return .green
+        case .system(.background): return .blue
+        case .system(.playPause), .system(.nextTrack), .system(.previousTrack), .system(.mute): return .pink
+        default: return .gray
+        }
     }
 }
 

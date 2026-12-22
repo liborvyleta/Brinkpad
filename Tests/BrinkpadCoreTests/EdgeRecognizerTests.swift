@@ -183,6 +183,19 @@ final class EdgeRecognizerTests: XCTestCase {
         XCTAssertEqual(slide(&typing, rest(7, 73, frames: 12), blocked: true), [])
     }
 
+    func testCornersCanWaitForAPress() {
+        func tap(pressedAt frame: Int?) -> EdgeRecognizer.Event? {
+            var r = cornerRecognizer()
+            r.config.cornersNeedPress = true
+            for i in 0..<80 { // 0.64 s, longer than a light tap may take
+                _ = r.process([Touch(id: 1, x: 7, y: 73)], pad: pad, time: Double(i) * 0.008, isPressed: { i == frame })
+            }
+            return r.process([], pad: pad, time: 0.64)
+        }
+        XCTAssertNil(tap(pressedAt: nil))
+        XCTAssertEqual(tap(pressedAt: 30), .tapped(.topLeft))
+    }
+
     func testTapNextToARestingPalmIsIgnored() {
         var r = cornerRecognizer()
         let palm = Touch(id: 2, x: 60, y: 10, diameter: 28)

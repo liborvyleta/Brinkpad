@@ -5,7 +5,22 @@ public enum EdgeAction: String, Codable, CaseIterable, Sendable {
 }
 
 public enum SystemAction: String, Codable, CaseIterable, Sendable {
-    case playPause, nextTrack, previousTrack, mute, screenshot, missionControl, sleepDisplay, keepAwake, microphone
+    case playPause, nextTrack, previousTrack, mute, screenshot, missionControl, sleepDisplay, keepAwake
+    case microphone, camera, background
+}
+
+/// Ready-made corners.
+public enum CornerSet: CaseIterable, Sendable {
+    case calls, music
+
+    public var actions: [PadCorner: SystemAction] {
+        switch self {
+        case .calls:
+            return [.topLeft: .microphone, .topRight: .camera, .bottomLeft: .playPause, .bottomRight: .background]
+        case .music:
+            return [.topLeft: .previousTrack, .topRight: .nextTrack, .bottomLeft: .playPause, .bottomRight: .mute]
+        }
+    }
 }
 
 public struct KeyCombo: Codable, Equatable, Sendable {
@@ -65,7 +80,9 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var bottom = EdgeAction.strip
 
     /// What a tap in a corner does. Corners that aren't listed do nothing.
-    public var corners: [PadCorner: SystemAction] = [:]
+    public var corners: [PadCorner: StripItem] = [:]
+    /// Corners wait for a press; otherwise a light touch is enough.
+    public var cornerPress = true
 
     public var edgeWidth = 5.0
     public var sensitivity = 1.0
@@ -106,6 +123,17 @@ public struct Preferences: Codable, Equatable, Sendable {
         }
     }
 
+    /// The set of corners in use, or nil when they are off or arranged by hand.
+    public var cornerSet: CornerSet? {
+        CornerSet.allCases.first { set in
+            corners.count == set.actions.count && set.actions.allSatisfy { corners[$0]?.kind == .system($1) }
+        }
+    }
+
+    public mutating func use(_ set: CornerSet?) {
+        corners = (set?.actions ?? [:]).mapValues { StripItem(kind: .system($0)) }
+    }
+
     public var activeEdges: Set<PadEdge> {
         Set(PadEdge.allCases.filter { self[$0] != .none })
     }
@@ -128,6 +156,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         top = read(.top, d.top)
         bottom = read(.bottom, d.bottom)
         corners = read(.corners, d.corners)
+        cornerPress = read(.cornerPress, d.cornerPress)
         edgeWidth = min(max(read(.edgeWidth, d.edgeWidth), 3), 12)
         sensitivity = min(max(read(.sensitivity, d.sensitivity), 0.5), 2)
         steps = read(.steps, d.steps)

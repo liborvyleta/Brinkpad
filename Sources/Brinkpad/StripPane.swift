@@ -7,12 +7,7 @@ struct StripPane: View {
     @State private var app: String?
     @State private var selection: UUID?
     @State private var shortcuts: [String] = []
-    @State private var sheet: Sheet?
-
-    private enum Sheet: Identifiable {
-        case link, keys
-        var id: Self { self }
-    }
+    @State private var sheet: ItemSheet?
 
     private var items: Binding<[StripItem]> {
         Binding {
@@ -47,12 +42,7 @@ struct StripPane: View {
         }
         .formStyle(.grouped)
         .task { shortcuts = await ItemRunner.shortcutNames() }
-        .sheet(item: $sheet) { sheet in
-            switch sheet {
-            case .link: LinkSheet { add(.link($0)) }
-            case .keys: KeysSheet { add(.keys($0)) }
-            }
-        }
+        .itemSheet($sheet, add: add)
     }
 
     private var runningApps: some View {
@@ -186,29 +176,13 @@ struct StripPane: View {
         }
     }
 
-    @ViewBuilder private var addMenu: some View {
-        Button("App…") { choose(apps: true).map { add($0) } }
-        Button("File or Folder…") { choose(apps: false).map { add($0) } }
-        Button("Link…") { sheet = .link }
-        Button("Keyboard Shortcut…") { sheet = .keys }
-        Menu("Shortcuts App") {
-            ForEach(shortcuts, id: \.self) { name in
-                Button { add(.shortcut(name: name)) } label: { Text(verbatim: name) }
-            }
-        }
-        .disabled(shortcuts.isEmpty)
-        Menu("System") {
-            ForEach(SystemAction.allCases, id: \.self) { action in
-                Button { add(.system(action)) } label: { Text(verbatim: ItemRunner.title(action)) }
-            }
-        }
-    }
+    private var addMenu: some View { ItemMenu(shortcuts: shortcuts, sheet: $sheet, add: add) }
 
     private func add(_ kind: StripItem.Kind) {
         let item = StripItem(kind: kind)
         withAnimation(.snappy) { items.wrappedValue.append(item) }
         selection = item.id
-        if case .keys = kind, !ItemRunner.canPressKeys { ItemRunner.requestKeyAccess() }
+        if ItemRunner.pressesKeys(kind), !ItemRunner.canPressKeys { ItemRunner.requestKeyAccess() }
     }
 
     private func remove(_ id: UUID) {

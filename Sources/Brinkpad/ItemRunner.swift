@@ -31,6 +31,8 @@ enum ItemRunner {
         case .sleepDisplay: return String(localized: "Turn Off Display")
         case .keepAwake: return String(localized: "Keep Mac Awake")
         case .microphone: return String(localized: "Mute Microphone")
+        case .camera: return String(localized: "Camera in Meetings")
+        case .background: return String(localized: "Blur Background in Meetings")
         }
     }
 
@@ -67,6 +69,8 @@ enum ItemRunner {
         case .sleepDisplay: return "moon.fill"
         case .keepAwake: return "cup.and.saucer.fill"
         case .microphone: return "mic.slash.fill"
+        case .camera: return "video.fill"
+        case .background: return "person.and.background.dotted"
         }
     }
 
@@ -103,7 +107,29 @@ enum ItemRunner {
         case .sleepDisplay: launch("/usr/bin/pmset", ["displaysleepnow"])
         case .keepAwake: KeepAwake.shared.toggle()
         case .microphone: Overlay.shared.showMicrophone(isMuted: Microphone.shared.toggle())
+        case .camera, .background: pressMeetingShortcut(for: action)
         }
+    }
+
+    /// macOS can't switch off a camera that another app uses, so this presses the app's own keys.
+    private static func pressMeetingShortcut(for action: SystemAction) {
+        guard canPressKeys else { return requestKeyAccess() }
+        guard let app = NSWorkspace.shared.frontmostApplication, let id = app.bundleIdentifier,
+              let shortcut = MeetingShortcut(for: action, bundleID: id, windowTitle: windowTitle(of: app)),
+              let code = KeyboardLayout.keyCode(for: shortcut.key)
+        else { return Overlay.shared.showMessage("Nothing to switch in this app", symbol: symbol(action)) }
+        let modifiers: NSEvent.ModifierFlags = shortcut.shift ? [.command, .shift] : .command
+        press(KeyCombo(keyCode: code, modifiers: modifiers.rawValue, label: ""))
+    }
+
+    private static func windowTitle(of app: NSRunningApplication) -> String? {
+        let element = AXUIElementCreateApplication(app.processIdentifier)
+        var window: CFTypeRef?, title: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXFocusedWindowAttribute as CFString, &window) == .success,
+              let window, CFGetTypeID(window) == AXUIElementGetTypeID(),
+              AXUIElementCopyAttributeValue(window as! AXUIElement, kAXTitleAttribute as CFString, &title) == .success
+        else { return nil }
+        return title as? String
     }
 
     private static func launch(_ path: String, _ arguments: [String]) {
@@ -124,7 +150,14 @@ enum ItemRunner {
 
     // MARK: Keyboard shortcuts
 
-    /// Only keyboard shortcuts need Accessibility access; everything else works without it.
+    static func pressesKeys(_ kind: StripItem.Kind) -> Bool {
+        switch kind {
+        case .keys, .system(.camera), .system(.background): return true
+        default: return false
+        }
+    }
+
+    /// Only pressing keys needs Accessibility access; everything else works without it.
     static var canPressKeys: Bool { AXIsProcessTrusted() }
 
     static func requestKeyAccess() {

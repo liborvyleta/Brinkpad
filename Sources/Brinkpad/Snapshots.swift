@@ -15,7 +15,7 @@ enum Snapshots {
         let preview = TouchPreview()
         preview.touches = [Touch(id: 1, x: 116.5, y: 52, diameter: 9)]
         store.value.setupDismissed = true
-        store.value.corners = [.topLeft: .microphone]
+        store.value.use(.calls)
         let entries = store.value.strip.map(GestureController.entry)
 
         for dark in [false, true] {
@@ -31,7 +31,7 @@ enum Snapshots {
             save(LevelView(level: 0.62, action: .volume, isVertical: true).padding(24), "volume")
             save(LevelView(level: 0.4, action: .keyboardLight, isVertical: false).padding(24), "keyboard")
             for (muted, name) in [(true, "microphone-off"), (false, "microphone-on")] {
-                save(MicrophoneView(isMuted: muted).padding(24), name)
+                save(MessageView.microphone(isMuted: muted).padding(24), name)
             }
             save(LevelView(level: nil, action: .volume, isVertical: true).padding(24), "unavailable")
             save(

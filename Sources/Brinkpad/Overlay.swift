@@ -57,7 +57,12 @@ final class Overlay {
 
     /// - Parameter isMuted: nil when the microphone can't be turned off.
     func showMicrophone(isMuted: Bool?) {
-        show(MicrophoneView(isMuted: isMuted), at: .menuBar)
+        show(MessageView.microphone(isMuted: isMuted), at: .menuBar)
+        hide(after: 1.4)
+    }
+
+    func showMessage(_ text: LocalizedStringKey, symbol: String) {
+        show(MessageView(text: text, symbol: symbol), at: .menuBar)
         hide(after: 1.4)
     }
 

@@ -67,19 +67,31 @@ private struct IndicatorBackground: View {
     }
 }
 
-/// Says whether others can hear you, in the look of the level indicator.
-struct MicrophoneView: View {
-    let isMuted: Bool?
+/// A few words in the look of the level indicator.
+struct MessageView: View {
+    let text: LocalizedStringKey
+    let symbol: String
+    var color = Color.white
+
+    /// Says whether others can hear you.
+    /// - Parameter isMuted: nil when the microphone can't be turned off.
+    static func microphone(isMuted: Bool?) -> MessageView {
+        switch isMuted {
+        case true?: return MessageView(text: "Microphone Off", symbol: "mic.slash.fill", color: .red)
+        case false?: return MessageView(text: "Microphone On", symbol: "mic.fill")
+        case nil: return MessageView(text: "Not available", symbol: "mic.slash.fill")
+        }
+    }
 
     var body: some View {
         ZStack {
             IndicatorBackground()
             HStack(spacing: 12) {
-                Image(systemName: isMuted == false ? "mic.fill" : "mic.slash.fill")
+                Image(systemName: symbol)
                     .font(.system(size: 25, weight: .medium))
-                    .foregroundStyle(isMuted == true ? .red : .white)
-                    .frame(width: 32)
-                Text(title)
+                    .foregroundStyle(color)
+                    .frame(width: 34)
+                Text(text)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -89,14 +101,6 @@ struct MicrophoneView: View {
         }
         .frame(width: SystemLevelView.size.width, height: SystemLevelView.size.height)
         .environment(\.colorScheme, .dark)
-    }
-
-    private var title: LocalizedStringKey {
-        switch isMuted {
-        case true?: return "Microphone Off"
-        case false?: return "Microphone On"
-        case nil: return "Not available"
-        }
     }
 }
 

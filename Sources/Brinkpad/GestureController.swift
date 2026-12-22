@@ -54,6 +54,7 @@ final class GestureController: @unchecked Sendable {
         lock.withLock {
             config.edges = preferences.activeEdges
             config.corners = Set(preferences.corners.keys)
+            config.cornersNeedPress = preferences.cornerPress
             config.edgeWidth = preferences.edgeWidth
             ignoreWhileTyping = preferences.ignoreWhileTyping
             for key in recognizers.keys { recognizers[key]?.config = config }
@@ -108,7 +109,7 @@ final class GestureController: @unchecked Sendable {
         var shieldChange: Bool?
         if !isPaused, !isSuspended, activeDevice == nil || activeDevice == device {
             var recognizer = recognizers[device] ?? EdgeRecognizer(config: config)
-            event = recognizer.process(touches, pad: pad, time: time, isBlocked: isBlocked)
+            event = recognizer.process(touches, pad: pad, time: time, isBlocked: isBlocked, isPressed: isPressed)
             recognizers[device] = recognizer
             if recognizer.isCornerPending != isShielding {
                 isShielding.toggle()
@@ -161,8 +162,13 @@ final class GestureController: @unchecked Sendable {
         CGWarpMouseCursorPosition(point)
     }
 
+    private func isPressed() -> Bool {
+        CGEventSource.buttonState(.combinedSessionState, button: .left)
+            || CGEventSource.buttonState(.combinedSessionState, button: .right)
+    }
+
     private func isBlocked() -> Bool {
-        if CGEventSource.buttonState(.combinedSessionState, button: .left) { return true }
+        if isPressed() { return true }
         return ignoreWhileTyping
             && CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown) < 0.4
     }
@@ -181,9 +187,9 @@ final class GestureController: @unchecked Sendable {
             if let next { move(next.delta, next.position) }
         case .ended(_, let cancelled): finish(cancelled: cancelled)
         case .tapped(let corner):
-            guard let action = preferences.corners[corner] else { return }
+            guard let item = preferences.corners[corner] else { return }
             tick(.levelChange)
-            ItemRunner.run(action)
+            ItemRunner.run(item)
         }
     }
 

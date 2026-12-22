@@ -18,12 +18,15 @@ public struct EdgeRecognizer: Sendable {
         public var activationDistance = 2.0
         /// A finger that sits still for longer than this is resting, not sliding.
         public var restTimeout = 1.0
+        /// Corners wait for a press instead of a light touch.
+        public var cornersNeedPress = false
         /// Side of the square in each corner that takes taps, in millimetres.
         public var cornerSize = 10.0
         /// A tap lasts at least this long, which leaves out stray contacts...
         public var minimumTapTime = 0.02
-        /// ...and at most this long. Generous, because pressing the corner counts too.
+        /// ...and at most this long. A press may take longer.
         public var tapTimeout = 0.5
+        public var pressTimeout = 1.0
         /// Contacts larger than this are palms.
         public var palmDiameter = 20.0
 
@@ -61,6 +64,8 @@ public struct EdgeRecognizer: Sendable {
 
     public var config: Config
     private var state = State.idle
+    /// The trackpad was pressed since the finger landed.
+    private var wasPressed = false
 
     public init(config: Config = Config()) {
         self.config = config
@@ -86,8 +91,10 @@ public struct EdgeRecognizer: Sendable {
 
     /// - Parameter isBlocked: true while typing or holding the button. Only
     ///   asked when it matters, never on every frame.
+    /// - Parameter isPressed: true while the trackpad is pressed. Asked during corner taps only.
     public mutating func process(
-        _ all: [Touch], pad: PadSize, time: Double, isBlocked: () -> Bool = { false }
+        _ all: [Touch], pad: PadSize, time: Double, isBlocked: () -> Bool = { false },
+        isPressed: () -> Bool = { false }
     ) -> Event? {
         let touches = all.filter { $0.diameter < config.palmDiameter }
 
@@ -110,6 +117,7 @@ public struct EdgeRecognizer: Sendable {
                 return nil
             }
             state = .candidate(edges: edges, corner: corner, start: touch, time: time)
+            wasPressed = false
             return .landed
 
         case .candidate(let edges, let corner, let start, let startTime):
@@ -117,7 +125,8 @@ public struct EdgeRecognizer: Sendable {
                 // A palm that is still there means this wasn't a deliberate tap.
                 state = all.isEmpty ? .idle : .ignoring
                 guard let corner, all.isEmpty,
-                      (config.minimumTapTime...config.tapTimeout).contains(time - startTime)
+                      (config.minimumTapTime...cornerTimeout).contains(time - startTime),
+                      wasPressed || !config.cornersNeedPress
                 else { return nil }
                 return .tapped(corner)
             }
@@ -127,9 +136,10 @@ public struct EdgeRecognizer: Sendable {
                 state = .ignoring
                 return nil
             }
+            if corner != nil, config.cornersNeedPress, !wasPressed { wasPressed = isPressed() }
             let dx = abs(touch.x - start.x), dy = abs(touch.y - start.y)
             guard max(dx, dy) >= config.activationDistance else {
-                if corner != nil, time - startTime > config.tapTimeout {
+                if corner != nil, time - startTime > cornerTimeout {
                     state = .candidate(edges: edges, corner: nil, start: start, time: startTime)
                 }
                 return nil
@@ -159,6 +169,8 @@ public struct EdgeRecognizer: Sendable {
             return nil
         }
     }
+
+    private var cornerTimeout: Double { config.cornersNeedPress ? config.pressTimeout : config.tapTimeout }
 
     private func position(of touch: Touch, _ edge: PadEdge, _ pad: PadSize) -> Position {
         let fraction = pad.along(touch, edge) / pad.length(of: edge)

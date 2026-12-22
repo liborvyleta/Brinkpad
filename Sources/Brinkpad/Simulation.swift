@@ -14,7 +14,8 @@ enum Simulation {
         var preferences = Preferences()
         preferences.ignoreWhileTyping = false
         preferences.strip = PreferencesStore.defaultStrip()
-        preferences.corners = [.topLeft: .microphone]
+        preferences.corners = [.topLeft: StripItem(kind: .system(.microphone))]
+        preferences.cornerPress = false
         gestures.apply(preferences)
 
         var passed = true

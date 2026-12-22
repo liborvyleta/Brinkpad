@@ -86,7 +86,7 @@ final class TrackingTests: XCTestCase {
             StripItem(kind: .app(bundleID: "com.apple.finder")),
             StripItem(kind: .keys(KeyCombo(keyCode: 17, modifiers: 1 << 20, label: "⌘T")), title: "New Tab"),
         ]
-        p.corners = [.topLeft: .microphone]
+        p.corners = [.topLeft: StripItem(kind: .system(.microphone))]
         p.appStrips["com.apple.Safari"] = [StripItem(kind: .system(.mute))]
         let copy = try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(p))
         XCTAssertEqual(copy, p)
@@ -101,6 +101,37 @@ final class TrackingTests: XCTestCase {
         XCTAssertEqual(p.edgeWidth, 12)
         XCTAssertEqual(p.indicator, .system)
         XCTAssertEqual(p.corners, [:])
+    }
+
+    func testCornerSets() {
+        var p = Preferences()
+        XCTAssertNil(p.cornerSet)
+        for set in CornerSet.allCases {
+            p.use(set)
+            XCTAssertEqual(p.corners.count, 4)
+            XCTAssertEqual(p.cornerSet, set)
+        }
+        p.corners[.topLeft] = StripItem(kind: .app(bundleID: "com.apple.finder"))
+        XCTAssertNil(p.cornerSet)
+        p.use(nil)
+        XCTAssertTrue(p.corners.isEmpty)
+    }
+
+    func testMeetingShortcuts() {
+        func keys(_ action: SystemAction, _ app: String, _ title: String? = nil) -> String? {
+            MeetingShortcut(for: action, bundleID: app, windowTitle: title).map { ($0.shift ? "⇧⌘" : "⌘") + $0.key }
+        }
+        XCTAssertEqual(keys(.camera, "com.microsoft.teams2"), "⇧⌘O")
+        XCTAssertEqual(keys(.background, "com.microsoft.teams2"), "⇧⌘P")
+        XCTAssertEqual(keys(.camera, "us.zoom.xos"), "⇧⌘V")
+        XCTAssertNil(keys(.background, "us.zoom.xos"))
+        XCTAssertEqual(keys(.camera, "com.google.Chrome", "Meet – abc-defg-hij"), "⌘E")
+        XCTAssertEqual(keys(.camera, "com.apple.Safari", "Standup | Microsoft Teams"), "⇧⌘O")
+        // Other pages and apps must never receive stray keys.
+        XCTAssertNil(keys(.camera, "com.google.Chrome", "Meeting notes"))
+        XCTAssertNil(keys(.camera, "com.google.Chrome"))
+        XCTAssertNil(keys(.camera, "com.apple.TextEdit", "Google Meet"))
+        XCTAssertNil(keys(.mute, "com.microsoft.teams2"))
     }
 
     func testAppStripReplacesTheMainOne() {
