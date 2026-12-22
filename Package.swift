@@ -9,6 +9,7 @@ let package = Package(
         .target(name: "CMultitouch"),
         // Pure logic: no AppKit, no hardware, fully unit tested.
         .target(name: "BrinkpadCore"),
+        .executableTarget(name: "Brinkpad", dependencies: ["BrinkpadCore", "CMultitouch"]),
         .testTarget(name: "BrinkpadCoreTests", dependencies: ["BrinkpadCore"]),
     ]
 )
