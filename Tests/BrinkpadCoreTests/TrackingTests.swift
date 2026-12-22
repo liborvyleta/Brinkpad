@@ -53,4 +53,35 @@ final class TrackingTests: XCTestCase {
         for _ in 0..<60 { _ = t.move(by: -1, sensitivity: 1, steps: 16) }
         XCTAssertEqual(t.level, 0)
     }
+
+    func testPreferencesRoundTrip() throws {
+        var p = Preferences()
+        p[.top] = .none
+        p.strip = [
+            StripItem(kind: .app(bundleID: "com.apple.finder")),
+            StripItem(kind: .keys(KeyCombo(keyCode: 17, modifiers: 1 << 20, label: "⌘T")), title: "New Tab"),
+        ]
+        p.appStrips["com.apple.Safari"] = [StripItem(kind: .system(.mute))]
+        let copy = try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(p))
+        XCTAssertEqual(copy, p)
+        XCTAssertEqual(p.activeEdges, [.left, .right, .bottom])
+    }
+
+    func testOldOrDamagedPreferencesFallBackPerField() throws {
+        let json = #"{"left":"volume","right":"nonsense","edgeWidth":500}"#
+        let p = try JSONDecoder().decode(Preferences.self, from: Data(json.utf8))
+        XCTAssertEqual(p.left, .volume)
+        XCTAssertEqual(p.right, .volume)
+        XCTAssertEqual(p.edgeWidth, 12)
+        XCTAssertEqual(p.indicator, .system)
+    }
+
+    func testAppStripReplacesTheMainOne() {
+        var p = Preferences()
+        p.strip = [StripItem(kind: .system(.mute))]
+        p.appStrips = ["a": [StripItem(kind: .system(.playPause))], "b": []]
+        XCTAssertEqual(p.items(forApp: "a"), p.appStrips["a"])
+        XCTAssertEqual(p.items(forApp: "b"), p.strip)
+        XCTAssertEqual(p.items(forApp: nil), p.strip)
+    }
 }
