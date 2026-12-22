@@ -1,6 +1,10 @@
 import AppKit
 
 MainActor.assumeIsolated {
+    if CommandLine.arguments.contains("--diagnose") {
+        Diagnostics.run()
+        exit(0)
+    }
     // For scripts: turns "Open at login" on.
     if CommandLine.arguments.contains("--open-at-login") {
         let on = LoginItem.set(true)
