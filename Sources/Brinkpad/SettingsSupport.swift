@@ -24,6 +24,30 @@ struct Tile: View {
     }
 }
 
+/// The start of a row: a tile, a title and an optional explanation.
+struct RowLabel: View {
+    let title: LocalizedStringKey
+    var detail: LocalizedStringKey?
+    let symbol: String
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Tile(symbol: symbol, color: color, size: 26)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                if let detail {
+                    Text(detail)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// macOS doesn't announce when the permission changes.
 @MainActor
 func pollAccess(_ hasAccess: Binding<Bool>) async {

@@ -22,6 +22,7 @@
 "Close Tab" = "Fermer l’onglet";
 "Command Palette" = "Palette de commandes";
 "Downloads" = "Téléchargements";
+"Drag the icons to reorder them." = "Faites glisser les icônes pour les réorganiser.";
 "Edge width" = "Largeur des bords";
 "Fast" = "Rapide";
 "Feel" = "Sensations";
@@ -44,6 +45,8 @@
 "Link…" = "Lien…";
 "macOS will ask for Accessibility access, which is needed to press keys for you." = "macOS demandera l’accès à l’accessibilité, nécessaire pour appuyer sur des touches à votre place.";
 "Move in steps, like the keys" = "Avancer par paliers, comme les touches";
+"Move Left" = "Déplacer vers la gauche";
+"Move Right" = "Déplacer vers la droite";
 "Mission Control" = "Mission Control";
 "Mute" = "Couper le son";
 "My items" = "Mes éléments";
@@ -87,7 +90,6 @@
 "Source Code" = "Code source";
 "Stop" = "Arrêter";
 "Strip" = "Barre";
-"Strip for" = "Barre pour";
 "System" = "Système";
 "System Default" = "Par défaut du système";
 "Test" = "Tester";

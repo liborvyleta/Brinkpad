@@ -22,6 +22,7 @@
 "Close Tab" = "Zavřít panel";
 "Command Palette" = "Paleta příkazů";
 "Downloads" = "Stahování";
+"Drag the icons to reorder them." = "Pořadí změníš přetažením ikon.";
 "Edge width" = "Šířka okraje";
 "Fast" = "Rychlá";
 "Feel" = "Ovládání";
@@ -44,6 +45,8 @@
 "Link…" = "Odkaz…";
 "macOS will ask for Accessibility access, which is needed to press keys for you." = "macOS požádá o povolení Zpřístupnění, které je potřeba k mačkání kláves za tebe.";
 "Move in steps, like the keys" = "Posouvat po dílcích jako klávesy";
+"Move Left" = "Posunout doleva";
+"Move Right" = "Posunout doprava";
 "Mission Control" = "Mission Control";
 "Mute" = "Ztlumit";
 "My items" = "Moje položky";
@@ -87,7 +90,6 @@
 "Source Code" = "Zdrojový kód";
 "Stop" = "Zastavit";
 "Strip" = "Lišta";
-"Strip for" = "Lišta pro";
 "System" = "Systém";
 "System Default" = "Podle systému";
 "Test" = "Testovat";

@@ -238,19 +238,23 @@ final class GestureController: @unchecked Sendable {
         case .items:
             let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
             return preferences.items(forApp: front).prefix(Preferences.maxStripItems).map(Self.entry)
-        case .runningApps:
-            let rank = Dictionary(uniqueKeysWithValues: recentApps.enumerated().map { ($1, $0) })
-            return NSWorkspace.shared.runningApplications
-                .filter { $0.activationPolicy == .regular && !$0.isTerminated }
-                .sorted { rank[$0.processIdentifier, default: .max] < rank[$1.processIdentifier, default: .max] }
-                .prefix(Preferences.maxStripItems)
-                .map { app in
-                    StripEntry(
-                        id: String(app.processIdentifier), title: app.localizedName ?? "",
-                        icon: app.icon.map { .image($0) } ?? .symbol("app"),
-                        run: { Self.bringForward(app) })
-                }
+        case .runningApps: return Self.runningApps(recent: recentApps)
         }
+    }
+
+    /// Open apps, the most recently used first.
+    @MainActor static func runningApps(recent: [pid_t] = []) -> [StripEntry] {
+        let rank = Dictionary(uniqueKeysWithValues: recent.enumerated().map { ($1, $0) })
+        return NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular && !$0.isTerminated }
+            .sorted { rank[$0.processIdentifier, default: .max] < rank[$1.processIdentifier, default: .max] }
+            .prefix(Preferences.maxStripItems)
+            .map { app in
+                StripEntry(
+                    id: String(app.processIdentifier), title: app.localizedName ?? "",
+                    icon: app.icon.map { .image($0) } ?? .symbol("app"),
+                    run: { bringForward(app) })
+            }
     }
 
     @MainActor static func entry(_ item: StripItem) -> StripEntry {

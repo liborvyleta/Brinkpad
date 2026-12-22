@@ -5,6 +5,7 @@ struct StripPane: View {
     @ObservedObject var store: PreferencesStore
     /// nil edits the main strip.
     @State private var app: String?
+    @State private var selection: UUID?
     @State private var shortcuts: [String] = []
     @State private var sheet: Sheet?
 
@@ -22,20 +23,29 @@ struct StripPane: View {
         }
     }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Picker("Show", selection: $store.value.stripSource) {
-                Text("My items").tag(StripSource.items)
-                Text("Running apps").tag(StripSource.runningApps)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(maxWidth: .infinity)
+    /// The item being edited; the first one until another is clicked.
+    private var selected: Binding<StripItem>? {
+        let index = items.wrappedValue.firstIndex { $0.id == selection } ?? 0
+        guard items.wrappedValue.indices.contains(index) else { return nil }
+        return Binding {
+            items.wrappedValue.indices.contains(index) ? items.wrappedValue[index] : StripItem(kind: .link(""))
+        } set: {
+            if items.wrappedValue.indices.contains(index) { items.wrappedValue[index] = $0 }
+        }
+    }
 
+    var body: some View {
+        Form {
+            Section {
+                Picker("Show", selection: $store.value.stripSource) {
+                    Text("My items").tag(StripSource.items)
+                    Text("Running apps").tag(StripSource.runningApps)
+                }
+                .pickerStyle(.segmented)
+            }
             if store.value.stripSource == .items { editor } else { runningApps }
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .formStyle(.grouped)
         .task { shortcuts = await ItemRunner.shortcutNames() }
         .sheet(item: $sheet) { sheet in
             switch sheet {
@@ -46,87 +56,124 @@ struct StripPane: View {
     }
 
     private var runningApps: some View {
-        ContentUnavailableView {
-            Label("Running apps", systemImage: "macwindow.on.rectangle")
-        } description: {
-            Text("The strip shows your open apps, most recently used first. Lift the finger to switch.")
+        Section {
+            MiniScreen {
+                StripView(entries: GestureController.runningApps(), selected: 0, iconSize: 28)
+                    .padding(.bottom, 14)
+                    .accessibilityHidden(true)
+            }
+            .frame(height: 290)
+        } footer: {
+            footer("The strip shows your open apps, most recently used first. Lift the finger to switch.")
         }
     }
 
     @ViewBuilder private var editor: some View {
-        HStack {
-            Picker("Strip for", selection: $app) {
-                Text("All apps").tag(String?.none)
-                ForEach(store.value.appStrips.keys.sorted(), id: \.self) { id in
-                    Text(verbatim: appName(id)).tag(Optional(id))
+        Section {
+            appPicker
+            MiniScreen {
+                if items.wrappedValue.isEmpty {
+                    empty
+                } else {
+                    StripEditor(items: items, selection: Binding { selected?.wrappedValue.id } set: { selection = $0 }) { addMenu }
+                        .padding(.bottom, 14)
                 }
             }
-            .fixedSize()
-            Button("Add App…") { chooseAppForStrip() }
-            Spacer()
-            if let app {
-                Button("Remove Strip", role: .destructive) {
-                    self.app = nil
-                    store.value.appStrips[app] = nil
-                }
+            .frame(height: 290)
+            if let selected { details(of: selected) }
+        } footer: {
+            HStack(alignment: .firstTextBaseline) {
+                footer("Drag the icons to reorder them.")
+                Spacer()
+                Text("\(items.wrappedValue.count) of \(Preferences.maxStripItems)").foregroundStyle(.secondary)
             }
         }
-        Text("An app with its own strip shows it instead of the main one while it is in front.")
-            .font(.callout)
-            .foregroundStyle(.secondary)
-
-        if items.wrappedValue.isEmpty {
-            ContentUnavailableView {
-                Label("No items yet", systemImage: "square.dashed")
-            } actions: {
-                if let app, let suggested = SuggestedStrips.items(for: app) {
-                    Button("Use Suggested Items") {
-                        items.wrappedValue = suggested
-                        if !ItemRunner.canPressKeys { ItemRunner.requestKeyAccess() }
+        if let app {
+            Section {
+                LabeledContent {
+                    Button("Remove Strip", role: .destructive) {
+                        self.app = nil
+                        store.value.appStrips[app] = nil
                     }
-                    .buttonStyle(.borderedProminent)
+                } label: {
+                    Text(verbatim: appName(app))
+                    Text("An app with its own strip shows it instead of the main one while it is in front.")
                 }
-                addMenu
-            }
-        } else {
-            StripView(entries: items.wrappedValue.map(GestureController.entry), selected: 0, iconSize: 30)
-                .frame(maxWidth: .infinity)
-                .accessibilityHidden(true)
-            list
-            HStack {
-                addMenu
-                Spacer()
-                Text("\(items.wrappedValue.count) of \(Preferences.maxStripItems)")
-                    .foregroundStyle(.secondary)
             }
         }
     }
 
-    private var list: some View {
-        List {
-            ForEach(items) { $item in
-                HStack(spacing: 10) {
-                    ItemIcon(icon: ItemRunner.icon(item), size: 28)
-                    TextField("Name", text: name(of: $item))
-                        .labelsHidden()
-                        .textFieldStyle(.plain)
-                    Button("Remove", systemImage: "minus.circle.fill") {
-                        items.wrappedValue.removeAll { $0.id == item.id }
-                    }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-                    .foregroundStyle(.tertiary)
-                    Image(systemName: "line.3.horizontal")
-                        .foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
+    private func footer(_ text: LocalizedStringKey) -> some View {
+        Text(text).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// One button for the main strip and one for each app that has its own.
+    private var appPicker: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 6) {
+                chip(nil) {
+                    Image(systemName: "square.grid.2x2.fill").foregroundStyle(.secondary)
+                    Text("All apps")
                 }
-                .padding(.vertical, 3)
+                ForEach(store.value.appStrips.keys.sorted { appName($0) < appName($1) }, id: \.self) { id in
+                    chip(id) {
+                        ItemIcon(icon: ItemRunner.icon(StripItem(kind: .app(bundleID: id))), size: 18)
+                        Text(verbatim: appName(id))
+                    }
+                }
+                Button("Add App…", systemImage: "plus") { chooseAppForStrip() }
+                    .buttonStyle(.borderless)
+                    .padding(.horizontal, 6)
+                    .help("An app with its own strip shows it instead of the main one while it is in front.")
             }
-            .onMove { items.wrappedValue.move(fromOffsets: $0, toOffset: $1) }
         }
-        .listStyle(.inset)
-        .clipShape(.rect(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.primary.opacity(0.1)))
+        .scrollIndicators(.never)
+    }
+
+    private func chip(_ id: String?, @ViewBuilder label: () -> some View) -> some View {
+        Button {
+            app = id
+            selection = nil
+        } label: {
+            HStack(spacing: 6, content: label)
+                .frame(height: 18)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 5)
+                .background(app == id ? AnyShapeStyle(Color.accentColor.opacity(0.18)) : AnyShapeStyle(.quaternary.opacity(0.6)), in: .capsule)
+                .overlay(Capsule().strokeBorder(Color.accentColor, lineWidth: app == id ? 1.5 : 0))
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(app == id ? .isSelected : [])
+    }
+
+    private var empty: some View {
+        VStack(spacing: 12) {
+            Text("No items yet").font(.title3.weight(.semibold))
+            if let app, let suggested = SuggestedStrips.items(for: app) {
+                Button("Use Suggested Items") {
+                    items.wrappedValue = suggested
+                    if !ItemRunner.canPressKeys { ItemRunner.requestKeyAccess() }
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            Menu("Add Item") { addMenu }.fixedSize()
+        }
+        .padding(20)
+        .floatingGlass(cornerRadius: 22)
+        .frame(maxHeight: .infinity)
+    }
+
+    private func details(of item: Binding<StripItem>) -> some View {
+        HStack(spacing: 12) {
+            ItemIcon(icon: ItemRunner.icon(item.wrappedValue), size: 34)
+            TextField("Name", text: name(of: item))
+                .labelsHidden()
+                .textFieldStyle(.roundedBorder)
+                .multilineTextAlignment(.leading)
+            Button("Remove", role: .destructive) { remove(item.wrappedValue.id) }
+        }
+        .id(item.wrappedValue.id)
     }
 
     /// Shows the automatic name until it is changed; clearing the field brings it back.
@@ -139,117 +186,42 @@ struct StripPane: View {
         }
     }
 
-    private var addMenu: some View {
-        Menu("Add Item") {
-            Button("App…") { choose(apps: true).map { add($0) } }
-            Button("File or Folder…") { choose(apps: false).map { add($0) } }
-            Button("Link…") { sheet = .link }
-            Button("Keyboard Shortcut…") { sheet = .keys }
-            Menu("Shortcuts App") {
-                ForEach(shortcuts, id: \.self) { name in
-                    Button { add(.shortcut(name: name)) } label: { Text(verbatim: name) }
-                }
-            }
-            .disabled(shortcuts.isEmpty)
-            Menu("System") {
-                ForEach(SystemAction.allCases, id: \.self) { action in
-                    Button { add(.system(action)) } label: { Text(verbatim: ItemRunner.title(action)) }
-                }
+    @ViewBuilder private var addMenu: some View {
+        Button("App…") { choose(apps: true).map { add($0) } }
+        Button("File or Folder…") { choose(apps: false).map { add($0) } }
+        Button("Link…") { sheet = .link }
+        Button("Keyboard Shortcut…") { sheet = .keys }
+        Menu("Shortcuts App") {
+            ForEach(shortcuts, id: \.self) { name in
+                Button { add(.shortcut(name: name)) } label: { Text(verbatim: name) }
             }
         }
-        .fixedSize()
-        .disabled(items.wrappedValue.count >= Preferences.maxStripItems)
+        .disabled(shortcuts.isEmpty)
+        Menu("System") {
+            ForEach(SystemAction.allCases, id: \.self) { action in
+                Button { add(.system(action)) } label: { Text(verbatim: ItemRunner.title(action)) }
+            }
+        }
     }
 
     private func add(_ kind: StripItem.Kind) {
-        items.wrappedValue.append(StripItem(kind: kind))
+        let item = StripItem(kind: kind)
+        withAnimation(.snappy) { items.wrappedValue.append(item) }
+        selection = item.id
         if case .keys = kind, !ItemRunner.canPressKeys { ItemRunner.requestKeyAccess() }
+    }
+
+    private func remove(_ id: UUID) {
+        guard let index = items.wrappedValue.firstIndex(where: { $0.id == id }) else { return }
+        withAnimation(.snappy) { items.wrappedValue.removeSubrange(index...index) }
+        // Stay in place, so several items can be removed in a row.
+        selection = items.wrappedValue.isEmpty ? nil : items.wrappedValue[min(index, items.wrappedValue.count - 1)].id
     }
 
     private func chooseAppForStrip() {
         guard case .app(let id) = choose(apps: true) else { return }
         if store.value.appStrips[id] == nil { store.value.appStrips[id] = [] }
         app = id
-    }
-}
-
-private struct LinkSheet: View {
-    let onAdd: (String) -> Void
-    @State private var text = "https://"
-    @Environment(\.dismiss) private var dismiss
-
-    private var isValid: Bool {
-        guard let url = URL(string: text), let scheme = url.scheme else { return false }
-        return !scheme.isEmpty && text.count > scheme.count + 3
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            TextField("Address", text: $text).frame(width: 320)
-            SheetButtons(canAdd: isValid) { onAdd(text) }
-        }
-        .padding(20)
-    }
-}
-
-private struct KeysSheet: View {
-    let onAdd: (KeyCombo) -> Void
-    @State private var combo: KeyCombo?
-    @State private var monitor: Any?
-
-    var body: some View {
-        VStack(spacing: 16) {
-            Text("Press the keyboard shortcut")
-            Text(verbatim: combo?.label ?? "–")
-                .font(.system(size: 28, weight: .medium))
-                .frame(width: 280, height: 56)
-                .background(.quaternary, in: .rect(cornerRadius: 10))
-            Text("macOS will ask for Accessibility access, which is needed to press keys for you.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .frame(width: 280)
-                .fixedSize(horizontal: false, vertical: true)
-            SheetButtons(canAdd: combo != nil) { combo.map(onAdd) }
-        }
-        .padding(20)
-        .onAppear {
-            monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-                let flags = event.modifierFlags.intersection([.command, .option, .control, .shift])
-                // Plain Return and Escape still work the buttons.
-                if flags.isEmpty, event.keyCode == 36 || event.keyCode == 53 { return event }
-                combo = KeyCombo(keyCode: event.keyCode, modifiers: flags.rawValue, label: Self.label(event, flags))
-                return nil
-            }
-        }
-        .onDisappear { monitor.map(NSEvent.removeMonitor) }
-    }
-
-    private static func label(_ event: NSEvent, _ flags: NSEvent.ModifierFlags) -> String {
-        let names: [UInt16: String] = [
-            36: "↩", 48: "⇥", 49: "␣", 51: "⌫", 53: "⎋", 117: "⌦", 115: "↖", 119: "↘", 116: "⇞", 121: "⇟",
-            123: "←", 124: "→", 125: "↓", 126: "↑",
-            122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6",
-            98: "F7", 100: "F8", 101: "F9", 109: "F10", 103: "F11", 111: "F12",
-        ]
-        return flags.symbols + (names[event.keyCode] ?? event.characters(byApplyingModifiers: [])?.uppercased() ?? "?")
-    }
-}
-
-private struct SheetButtons: View {
-    let canAdd: Bool
-    let add: () -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        HStack {
-            Spacer()
-            Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-            Button("Add") {
-                add()
-                dismiss()
-            }
-            .keyboardShortcut(.defaultAction)
-            .disabled(!canAdd)
-        }
+        selection = nil
     }
 }

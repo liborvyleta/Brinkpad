@@ -9,7 +9,9 @@ struct GeneralPane: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Open at login", isOn: Binding { opensAtLogin } set: { opensAtLogin = LoginItem.set($0) })
+                Toggle(isOn: Binding { opensAtLogin } set: { opensAtLogin = LoginItem.set($0) }) {
+                    RowLabel(title: "Open at login", symbol: "power", color: .green)
+                }
                 Picker(selection: Binding { AppLanguage.current } set: { AppLanguage.change(to: $0) }) {
                     Text("System Default").tag(String?.none)
                     Divider()
@@ -17,14 +19,7 @@ struct GeneralPane: View {
                         Text(verbatim: AppLanguage.name(code)).tag(Optional(code))
                     }
                 } label: {
-                    Text("Language")
-                    Text("Brinkpad restarts to change the language.")
-                }
-            }
-            Section {
-                Picker("Indicator", selection: $store.value.indicator) {
-                    Text("Like macOS").tag(IndicatorStyle.system)
-                    Text("Bar at the screen edge").tag(IndicatorStyle.edge)
+                    RowLabel(title: "Language", detail: "Brinkpad restarts to change the language.", symbol: "globe", color: .blue)
                 }
                 LabeledContent {
                     if hasAccess {
@@ -33,14 +28,35 @@ struct GeneralPane: View {
                         Button("Allow…") { ItemRunner.requestKeyAccess() }
                     }
                 } label: {
-                    Text("Accessibility")
-                    Text("Lets Brinkpad press the keyboard shortcuts in your strip. Everything else works without it.")
+                    RowLabel(
+                        title: "Accessibility",
+                        detail: "Lets Brinkpad press the keyboard shortcuts in your strip. Everything else works without it.",
+                        symbol: "accessibility", color: .blue)
                 }
             }
+            Section("Indicator") {
+                HStack(spacing: 16) {
+                    IndicatorOption(style: .system, title: "Like macOS", selection: $store.value.indicator)
+                    IndicatorOption(style: .edge, title: "Bar at the screen edge", selection: $store.value.indicator)
+                }
+                .padding(.vertical, 4)
+            }
             Section {
+                LabeledContent {
+                    Button("Add App…") {
+                        if case .app(let id) = choose(apps: true), !store.value.pausedApps.contains(id) {
+                            store.value.pausedApps.append(id)
+                        }
+                    }
+                } label: {
+                    RowLabel(
+                        title: "Pause in these apps",
+                        detail: "Useful for games and drawing apps, where you need the whole trackpad.",
+                        symbol: "pause.fill", color: .orange)
+                }
                 ForEach(store.value.pausedApps, id: \.self) { id in
                     HStack(spacing: 10) {
-                        ItemIcon(icon: ItemRunner.icon(StripItem(kind: .app(bundleID: id))), size: 24)
+                        ItemIcon(icon: ItemRunner.icon(StripItem(kind: .app(bundleID: id))), size: 26)
                         Text(verbatim: appName(id))
                         Spacer()
                         Button("Remove", systemImage: "minus.circle.fill") {
@@ -48,23 +64,49 @@ struct GeneralPane: View {
                         }
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                     }
                 }
-                Button("Add App…") {
-                    if case .app(let id) = choose(apps: true), !store.value.pausedApps.contains(id) {
-                        store.value.pausedApps.append(id)
-                    }
-                }
-            } header: {
-                Text("Pause in these apps")
-            } footer: {
-                Text("Useful for games and drawing apps, where you need the whole trackpad.")
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .formStyle(.grouped)
         .task { await pollAccess($hasAccess) }
+    }
+}
+
+/// A picture of the indicator on a little screen, to choose it by its look.
+private struct IndicatorOption: View {
+    let style: IndicatorStyle
+    let title: LocalizedStringKey
+    @Binding var selection: IndicatorStyle
+
+    var body: some View {
+        let isSelected = selection == style
+        Button { selection = style } label: {
+            VStack(spacing: 8) {
+                MiniScreen(cornerRadius: 10, alignment: style == .system ? .top : .trailing) {
+                    // Real indicators, only smaller.
+                    if style == .system {
+                        SystemLevelView(level: 0.625, action: .volume).scaleEffect(0.55, anchor: .top).padding(.top, 9)
+                    } else {
+                        LevelView(level: 0.625, action: .volume, isVertical: true).scaleEffect(0.5, anchor: .trailing).padding(.trailing, 8)
+                    }
+                }
+                .frame(height: 140)
+                .padding(4)
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.accentColor, lineWidth: isSelected ? 3 : 0))
+                HStack(spacing: 5) {
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(isSelected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.tertiary))
+                    Text(title)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement()
+        .accessibilityLabel(Text(title))
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { selection = style }
     }
 }
