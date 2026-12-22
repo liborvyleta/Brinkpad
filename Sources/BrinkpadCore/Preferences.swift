@@ -6,7 +6,12 @@ public enum EdgeAction: String, Codable, CaseIterable, Sendable {
 
 public enum SystemAction: String, Codable, CaseIterable, Sendable {
     case playPause, nextTrack, previousTrack, mute, screenshot, missionControl, sleepDisplay, keepAwake
-    case microphone, camera, background
+    case microphone, camera, raiseHand, background, shareScreen, leaveCall
+
+    /// For calls and meetings.
+    public static let meeting: [SystemAction] = [.microphone, .camera, .raiseHand, .background, .shareScreen, .leaveCall]
+    /// Works by pressing the keys of the meeting app in front.
+    public var isMeetingShortcut: Bool { self != .microphone && Self.meeting.contains(self) }
 }
 
 /// Ready-made corners.
@@ -16,7 +21,7 @@ public enum CornerSet: CaseIterable, Sendable {
     public var actions: [PadCorner: SystemAction] {
         switch self {
         case .calls:
-            return [.topLeft: .microphone, .topRight: .camera, .bottomLeft: .playPause, .bottomRight: .background]
+            return [.topLeft: .microphone, .topRight: .camera, .bottomLeft: .raiseHand, .bottomRight: .background]
         case .music:
             return [.topLeft: .previousTrack, .topRight: .nextTrack, .bottomLeft: .playPause, .bottomRight: .mute]
         }

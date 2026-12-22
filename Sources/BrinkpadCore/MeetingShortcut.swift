@@ -1,29 +1,33 @@
 import Foundation
 
 /// The keys that meeting apps use for things macOS has no switch for.
-public struct MeetingShortcut: Equatable, Sendable {
-    /// Pressed together with ⌘.
-    public var key: String
-    public var shift: Bool
+public enum MeetingShortcut {
+    private enum App { case teams, zoom, meet }
+
+    private static let keys: [SystemAction: [App: String]] = [
+        .camera: [.teams: "⇧⌘O", .zoom: "⇧⌘V", .meet: "⌘E"],
+        .raiseHand: [.teams: "⇧⌘K", .zoom: "⌥Y", .meet: "⌃⌘H"],
+        .shareScreen: [.teams: "⇧⌘E", .zoom: "⇧⌘S"],
+        .leaveCall: [.teams: "⇧⌘H", .zoom: "⌘W"],
+        .background: [.teams: "⇧⌘P"],
+    ]
 
     /// - Parameters:
     ///   - bundleID: the app in front.
     ///   - windowTitle: its front window, which tells a meeting in a browser from other pages.
-    /// - Returns: nil when that app isn't a meeting app or has no such shortcut.
-    public init?(for action: SystemAction, bundleID: String, windowTitle: String?) {
-        let title = windowTitle ?? ""
-        let isTeams = bundleID.hasPrefix("com.microsoft.teams")
-            || Self.browsers.contains(bundleID) && title.contains("Microsoft Teams")
-        let isMeet = Self.browsers.contains(bundleID) && !isTeams
-            && (title.hasPrefix("Meet ") || title.contains("Google Meet"))
-            || bundleID.hasPrefix("com.google.Chrome.app.") && title.contains("Meet")
-        switch action {
-        case .camera where isTeams: (key, shift) = ("O", true)
-        case .camera where bundleID == "us.zoom.xos": (key, shift) = ("V", true)
-        case .camera where isMeet: (key, shift) = ("E", false)
-        case .background where isTeams: (key, shift) = ("P", true)
-        default: return nil
-        }
+    /// - Returns: modifiers followed by one key, or nil when that app has no such shortcut.
+    public static func keys(for action: SystemAction, bundleID: String, windowTitle: String?) -> String? {
+        app(bundleID, windowTitle ?? "").flatMap { keys[action]?[$0] }
+    }
+
+    private static func app(_ bundleID: String, _ title: String) -> App? {
+        if bundleID.hasPrefix("com.microsoft.teams") { return .teams }
+        if bundleID == "us.zoom.xos" { return .zoom }
+        // Meet installed from Chrome as an app of its own.
+        if bundleID.hasPrefix("com.google.Chrome.app."), title.contains("Meet") { return .meet }
+        guard browsers.contains(bundleID) else { return nil }
+        if title.contains("Microsoft Teams") { return .teams }
+        return title.hasPrefix("Meet ") || title.contains("Google Meet") ? .meet : nil
     }
 
     private static let browsers: Set = [

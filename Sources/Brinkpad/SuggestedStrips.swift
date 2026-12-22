@@ -58,10 +58,22 @@ enum SuggestedStrips {
     }
 }
 
+extension KeyCombo {
+    /// From the way macOS writes them, such as ⇧⌘T.
+    init?(_ label: String) {
+        guard let key = label.last, let code = KeyboardLayout.keyCode(for: String(key)) else { return nil }
+        let modifiers = NSEvent.ModifierFlags.written.filter { label.dropLast().contains($0.1) }.map(\.0)
+        self.init(keyCode: code, modifiers: NSEvent.ModifierFlags(modifiers).rawValue, label: label)
+    }
+}
+
 extension NSEvent.ModifierFlags {
+    static let written: [(NSEvent.ModifierFlags, String)] = [
+        (.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘"),
+    ]
+
     /// In the order macOS writes them.
     var symbols: String {
-        [(NSEvent.ModifierFlags.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
-            .filter { contains($0.0) }.map(\.1).joined()
+        Self.written.filter { contains($0.0) }.map(\.1).joined()
     }
 }

@@ -85,7 +85,7 @@ private struct CornerSection: View {
             }
         } footer: {
             if pressesKeys {
-                Text("The camera switches in Teams, Zoom and Google Meet, the background in Teams, while they are in front. This needs Accessibility access.")
+                Text("The microphone works in every app. The rest works in Teams, Zoom and Google Meet, as far as they allow it, while they are in front. It needs Accessibility access.")
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -99,7 +99,7 @@ private struct CornerSection: View {
     private var detail: LocalizedStringKey {
         switch choice.wrappedValue {
         case .off: return "Mute yourself in a call or skip a song without leaving your work."
-        case .set(.calls): return "Microphone, camera, background and music, for calls and meetings."
+        case .set(.calls): return "Microphone, camera, raise hand and blurred background."
         case .set(.music): return "Previous and next track, play or pause, and mute."
         case .custom: return "Click a corner in the picture to change it."
         }
@@ -239,7 +239,9 @@ private struct CornerIcon: View {
         switch item?.kind {
         case .system(.microphone): return .red
         case .system(.camera): return .green
-        case .system(.background): return .blue
+        case .system(.background), .system(.shareScreen): return .blue
+        case .system(.raiseHand): return .orange
+        case .system(.leaveCall): return .red
         case .system(.playPause), .system(.nextTrack), .system(.previousTrack), .system(.mute): return .pink
         default: return .gray
         }

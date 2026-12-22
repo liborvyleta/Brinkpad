@@ -119,7 +119,7 @@ final class TrackingTests: XCTestCase {
 
     func testMeetingShortcuts() {
         func keys(_ action: SystemAction, _ app: String, _ title: String? = nil) -> String? {
-            MeetingShortcut(for: action, bundleID: app, windowTitle: title).map { ($0.shift ? "⇧⌘" : "⌘") + $0.key }
+            MeetingShortcut.keys(for: action, bundleID: app, windowTitle: title)
         }
         XCTAssertEqual(keys(.camera, "com.microsoft.teams2"), "⇧⌘O")
         XCTAssertEqual(keys(.background, "com.microsoft.teams2"), "⇧⌘P")
@@ -127,6 +127,8 @@ final class TrackingTests: XCTestCase {
         XCTAssertNil(keys(.background, "us.zoom.xos"))
         XCTAssertEqual(keys(.camera, "com.google.Chrome", "Meet – abc-defg-hij"), "⌘E")
         XCTAssertEqual(keys(.camera, "com.apple.Safari", "Standup | Microsoft Teams"), "⇧⌘O")
+        XCTAssertEqual(keys(.raiseHand, "us.zoom.xos"), "⌥Y")
+        XCTAssertNil(keys(.leaveCall, "com.google.Chrome", "Meet – abc-defg-hij"))
         // Other pages and apps must never receive stray keys.
         XCTAssertNil(keys(.camera, "com.google.Chrome", "Meeting notes"))
         XCTAssertNil(keys(.camera, "com.google.Chrome"))

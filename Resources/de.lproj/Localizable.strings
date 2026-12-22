@@ -12,7 +12,7 @@
 "App…" = "App …";
 "Back" = "Zurück";
 "Bar at the screen edge" = "Balken am Bildschirmrand";
-"Blur Background in Meetings" = "Hintergrund im Meeting weichzeichnen";
+"Blur Background" = "Hintergrund weichzeichnen";
 "Bottom Edge" = "Unterer Rand";
 "Bottom Left Corner" = "Ecke unten links";
 "Bottom Right Corner" = "Ecke unten rechts";
@@ -21,7 +21,7 @@
 "Brinkpad is ready whenever you start your Mac." = "Brinkpad ist nach jedem Start deines Mac bereit.";
 "Brinkpad restarts to change the language." = "Zum Ändern der Sprache startet Brinkpad neu.";
 "Build" = "Erstellen";
-"Camera in Meetings" = "Kamera im Meeting";
+"Camera On or Off" = "Kamera ein oder aus";
 "Cancel" = "Abbrechen";
 "Click a corner in the picture to change it." = "Klicke im Bild auf eine Ecke, um sie zu ändern.";
 "Close Tab" = "Tab schließen";
@@ -46,16 +46,18 @@
 "Keyboard Light" = "Tastaturlicht";
 "Keyboard Shortcut…" = "Tastaturkurzbefehl …";
 "Language" = "Sprache";
+"Leave Call" = "Anruf verlassen";
 "Left Edge" = "Linker Rand";
-"Lets Brinkpad press the keyboard shortcuts in your strip. Everything else works without it." = "Lässt Brinkpad die Tastaturkurzbefehle in deiner Leiste ausführen. Alles andere funktioniert auch ohne.";
+"Lets Brinkpad press the keys of your shortcuts and of meeting apps. Everything else works without it." = "Damit drückt Brinkpad die Tasten deiner Kurzbefehle und von Meeting-Apps. Alles andere funktioniert auch ohne.";
 "Lift to cancel" = "Zum Abbrechen loslassen";
 "Light Touch" = "Leichtes Tippen";
 "Like macOS" = "Wie macOS";
 "Link…" = "Link …";
 "macOS will ask for Accessibility access, which is needed to press keys for you." = "macOS fragt nach Zugriff auf die Bedienungshilfen. Er ist nötig, um Tasten für dich zu drücken.";
+"Meetings" = "Meetings";
 "Microphone Off" = "Mikrofon aus";
 "Microphone On" = "Mikrofon ein";
-"Microphone, camera, background and music, for calls and meetings." = "Mikrofon, Kamera, Hintergrund und Musik für Anrufe und Meetings.";
+"Microphone, camera, raise hand and blurred background." = "Mikrofon, Kamera, Hand heben und unscharfer Hintergrund.";
 "Mission Control" = "Mission Control";
 "Move in steps, like the keys" = "In Stufen wie mit den Tasten";
 "Move Left" = "Nach links bewegen";
@@ -89,6 +91,7 @@
 "Previous Tab" = "Vorheriger Tab";
 "Previous Track" = "Vorheriger Titel";
 "Quit Brinkpad" = "Brinkpad beenden";
+"Raise Hand" = "Hand heben";
 "React to" = "Reagieren auf";
 "Remove Strip" = "Leiste entfernen";
 "Remove" = "Entfernen";
@@ -102,6 +105,7 @@
 "Search in Files" = "In Dateien suchen";
 "Sensitivity" = "Empfindlichkeit";
 "Settings…" = "Einstellungen …";
+"Share Screen" = "Bildschirm teilen";
 "Shortcuts App" = "App „Kurzbefehle“";
 "Show Hidden Files" = "Versteckte Dateien zeigen";
 "Show" = "Anzeigen";
@@ -114,7 +118,7 @@
 "System Default" = "Systemstandard";
 "System" = "System";
 "Test" = "Testen";
-"The camera switches in Teams, Zoom and Google Meet, the background in Teams, while they are in front. This needs Accessibility access." = "Die Kamera wird in Teams, Zoom und Google Meet umgeschaltet, der Hintergrund in Teams, wenn die App im Vordergrund ist. Dafür ist Zugriff auf Bedienungshilfen nötig.";
+"The microphone works in every app. The rest works in Teams, Zoom and Google Meet, as far as they allow it, while they are in front. It needs Accessibility access." = "Das Mikrofon funktioniert in jeder App. Der Rest funktioniert in Teams, Zoom und Google Meet, soweit sie es erlauben und im Vordergrund sind. Dafür ist Zugriff auf Bedienungshilfen nötig.";
 "The strip is empty. Add items in Settings." = "Die Leiste ist leer. Füge in den Einstellungen Elemente hinzu.";
 "The strip shows your open apps, most recently used first. Lift the finger to switch." = "Die Leiste zeigt deine offenen Apps, zuletzt verwendete zuerst. Hebe den Finger, um zu wechseln.";
 "Top Edge" = "Oberer Rand";

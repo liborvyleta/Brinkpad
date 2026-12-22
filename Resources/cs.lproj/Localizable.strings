@@ -12,7 +12,7 @@
 "App…" = "Aplikace…";
 "Back" = "Zpět";
 "Bar at the screen edge" = "Proužek u okraje obrazovky";
-"Blur Background in Meetings" = "Rozmazat pozadí v hovoru";
+"Blur Background" = "Rozmazat pozadí";
 "Bottom Edge" = "Dolní okraj";
 "Bottom Left Corner" = "Levý dolní roh";
 "Bottom Right Corner" = "Pravý dolní roh";
@@ -21,7 +21,7 @@
 "Brinkpad is ready whenever you start your Mac." = "Brinkpad bude připravený po každém zapnutí Macu.";
 "Brinkpad restarts to change the language." = "Změna jazyka Brinkpad restartuje.";
 "Build" = "Sestavit";
-"Camera in Meetings" = "Kamera v hovoru";
+"Camera On or Off" = "Zapnout nebo vypnout kameru";
 "Cancel" = "Zrušit";
 "Click a corner in the picture to change it." = "Roh změníš kliknutím na obrázku.";
 "Close Tab" = "Zavřít panel";
@@ -46,16 +46,18 @@
 "Keyboard Light" = "Podsvícení kláves";
 "Keyboard Shortcut…" = "Klávesová zkratka…";
 "Language" = "Jazyk";
+"Leave Call" = "Ukončit hovor";
 "Left Edge" = "Levý okraj";
-"Lets Brinkpad press the keyboard shortcuts in your strip. Everything else works without it." = "Dovolí Brinkpadu mačkat klávesové zkratky z tvé lišty. Vše ostatní funguje i bez toho.";
+"Lets Brinkpad press the keys of your shortcuts and of meeting apps. Everything else works without it." = "Dovolí Brinkpadu mačkat klávesy tvých zkratek a aplikací na schůzky. Vše ostatní funguje i bez toho.";
 "Lift to cancel" = "Zvednutím zrušíš";
 "Light Touch" = "Lehký dotek";
 "Like macOS" = "Jako v macOS";
 "Link…" = "Odkaz…";
 "macOS will ask for Accessibility access, which is needed to press keys for you." = "macOS požádá o povolení Zpřístupnění, které je potřeba k mačkání kláves za tebe.";
+"Meetings" = "Schůzky";
 "Microphone Off" = "Mikrofon vypnutý";
 "Microphone On" = "Mikrofon zapnutý";
-"Microphone, camera, background and music, for calls and meetings." = "Mikrofon, kamera, pozadí a hudba pro hovory a schůzky.";
+"Microphone, camera, raise hand and blurred background." = "Mikrofon, kamera, zvednutí ruky a rozmazané pozadí.";
 "Mission Control" = "Mission Control";
 "Move in steps, like the keys" = "Posouvat po dílcích jako klávesy";
 "Move Left" = "Posunout doleva";
@@ -89,6 +91,7 @@
 "Previous Tab" = "Předchozí panel";
 "Previous Track" = "Předchozí skladba";
 "Quit Brinkpad" = "Ukončit Brinkpad";
+"Raise Hand" = "Zvednout ruku";
 "React to" = "Reagovat na";
 "Remove Strip" = "Odebrat lištu";
 "Remove" = "Odebrat";
@@ -102,6 +105,7 @@
 "Search in Files" = "Hledat v souborech";
 "Sensitivity" = "Citlivost";
 "Settings…" = "Nastavení…";
+"Share Screen" = "Sdílet obrazovku";
 "Shortcuts App" = "Aplikace Zkratky";
 "Show Hidden Files" = "Zobrazit skryté soubory";
 "Show" = "Zobrazit";
@@ -114,7 +118,7 @@
 "System Default" = "Podle systému";
 "System" = "Systém";
 "Test" = "Testovat";
-"The camera switches in Teams, Zoom and Google Meet, the background in Teams, while they are in front. This needs Accessibility access." = "Kamera se přepíná v Teams, Zoomu a Google Meet, pozadí v Teams, když jsou v popředí. Je k tomu potřeba povolit Zpřístupnění.";
+"The microphone works in every app. The rest works in Teams, Zoom and Google Meet, as far as they allow it, while they are in front. It needs Accessibility access." = "Mikrofon funguje ve všech aplikacích. Zbytek funguje v Teams, Zoomu a Google Meet, pokud to umí a jsou v popředí. Je k tomu potřeba povolit Zpřístupnění.";
 "The strip is empty. Add items in Settings." = "Lišta je prázdná. Položky přidáš v Nastavení.";
 "The strip shows your open apps, most recently used first. Lift the finger to switch." = "Lišta ukazuje otevřené aplikace od naposledy použité. Přepneš zvednutím prstu.";
 "Top Edge" = "Horní okraj";

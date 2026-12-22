@@ -24,11 +24,14 @@ struct ItemMenu: View {
             }
         }
         .disabled(shortcuts.isEmpty)
-        Menu("System") {
-            ForEach(SystemAction.allCases, id: \.self) { action in
-                Button { add(.system(action)) } label: {
-                    Label(ItemRunner.title(action), systemImage: ItemRunner.symbol(action))
-                }
+        Menu("Meetings") { buttons(SystemAction.meeting) }
+        Menu("System") { buttons(SystemAction.allCases.filter { !SystemAction.meeting.contains($0) }) }
+    }
+
+    private func buttons(_ actions: [SystemAction]) -> some View {
+        ForEach(actions, id: \.self) { action in
+            Button { add(.system(action)) } label: {
+                Label(ItemRunner.title(action), systemImage: ItemRunner.symbol(action))
             }
         }
     }

@@ -64,6 +64,12 @@ enum Simulation {
         check("strip cancels", NSWorkspace.shared.frontmostApplication == front, "")
         check("overlay hides", !NSApp.windows.contains { $0.isVisible }, "")
         cornerTap(gestures, check)
+        // Every key has to exist in the current keyboard layout.
+        let combos = ["⇧⌘O", "⇧⌘V", "⌘E", "⇧⌘K", "⌥Y", "⌃⌘H", "⇧⌘E", "⇧⌘S", "⇧⌘H", "⌘W", "⇧⌘P"].map { ($0, KeyCombo($0)) }
+        let wrong = combos.filter { label, combo in
+            combo.map { NSEvent.ModifierFlags(rawValue: $0.modifiers).symbols + label.suffix(1) != label } ?? true
+        }
+        check("meeting keys", wrong.isEmpty, wrong.map(\.0).joined(separator: " "))
         return passed
     }
 

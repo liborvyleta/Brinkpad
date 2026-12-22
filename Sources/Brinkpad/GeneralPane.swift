@@ -30,7 +30,7 @@ struct GeneralPane: View {
                 } label: {
                     RowLabel(
                         title: "Accessibility",
-                        detail: "Lets Brinkpad press the keyboard shortcuts in your strip. Everything else works without it.",
+                        detail: "Lets Brinkpad press the keys of your shortcuts and of meeting apps. Everything else works without it.",
                         symbol: "accessibility", color: .blue)
                 }
             }

@@ -31,8 +31,11 @@ enum ItemRunner {
         case .sleepDisplay: return String(localized: "Turn Off Display")
         case .keepAwake: return String(localized: "Keep Mac Awake")
         case .microphone: return String(localized: "Mute Microphone")
-        case .camera: return String(localized: "Camera in Meetings")
-        case .background: return String(localized: "Blur Background in Meetings")
+        case .camera: return String(localized: "Camera On or Off")
+        case .background: return String(localized: "Blur Background")
+        case .raiseHand: return String(localized: "Raise Hand")
+        case .shareScreen: return String(localized: "Share Screen")
+        case .leaveCall: return String(localized: "Leave Call")
         }
     }
 
@@ -71,6 +74,9 @@ enum ItemRunner {
         case .microphone: return "mic.slash.fill"
         case .camera: return "video.fill"
         case .background: return "person.and.background.dotted"
+        case .raiseHand: return "hand.raised.fill"
+        case .shareScreen: return "rectangle.inset.filled.and.person.filled"
+        case .leaveCall: return "phone.down.fill"
         }
     }
 
@@ -107,7 +113,7 @@ enum ItemRunner {
         case .sleepDisplay: launch("/usr/bin/pmset", ["displaysleepnow"])
         case .keepAwake: KeepAwake.shared.toggle()
         case .microphone: Overlay.shared.showMicrophone(isMuted: Microphone.shared.toggle())
-        case .camera, .background: pressMeetingShortcut(for: action)
+        case .camera, .raiseHand, .background, .shareScreen, .leaveCall: pressMeetingShortcut(for: action)
         }
     }
 
@@ -115,11 +121,10 @@ enum ItemRunner {
     private static func pressMeetingShortcut(for action: SystemAction) {
         guard canPressKeys else { return requestKeyAccess() }
         guard let app = NSWorkspace.shared.frontmostApplication, let id = app.bundleIdentifier,
-              let shortcut = MeetingShortcut(for: action, bundleID: id, windowTitle: windowTitle(of: app)),
-              let code = KeyboardLayout.keyCode(for: shortcut.key)
+              let keys = MeetingShortcut.keys(for: action, bundleID: id, windowTitle: windowTitle(of: app)),
+              let combo = KeyCombo(keys)
         else { return Overlay.shared.showMessage("Nothing to switch in this app", symbol: symbol(action)) }
-        let modifiers: NSEvent.ModifierFlags = shortcut.shift ? [.command, .shift] : .command
-        press(KeyCombo(keyCode: code, modifiers: modifiers.rawValue, label: ""))
+        press(combo)
     }
 
     private static func windowTitle(of app: NSRunningApplication) -> String? {
@@ -152,7 +157,8 @@ enum ItemRunner {
 
     static func pressesKeys(_ kind: StripItem.Kind) -> Bool {
         switch kind {
-        case .keys, .system(.camera), .system(.background): return true
+        case .keys: return true
+        case .system(let action): return action.isMeetingShortcut
         default: return false
         }
     }
