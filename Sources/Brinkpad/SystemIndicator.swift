@@ -8,23 +8,18 @@ struct SystemLevelView: View {
     let action: EdgeAction
 
     static let size = CGSize(width: 308, height: 66)
-    private static let shape = RoundedRectangle(cornerRadius: 33, style: .continuous)
     private static let bar = CGRect(x: 62.5, y: 31, width: 214, height: 4)
-    private static let background = Color(white: 32 / 255)
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            // Always dark, also in light mode.
-            Self.shape.fill(Self.background.shadow(.inner(color: .white.opacity(0.13), radius: 3)))
-            Self.shape.strokeBorder(.white.opacity(0.18), lineWidth: 1)
-            Self.shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.5)
+            IndicatorBackground()
             icon
             if let level {
                 Self.track.fill(Color(white: 60 / 255))
                 Self.track.fill(.white).mask(alignment: .leading) {
                     Rectangle().frame(width: Self.bar.minX + Self.bar.width * level)
                 }
-                Self.gaps.fill(Self.background)
+                Self.gaps.fill(IndicatorBackground.color)
             } else {
                 Text("Not available")
                     .font(.system(size: 13, weight: .medium))
@@ -56,6 +51,51 @@ struct SystemLevelView: View {
     private static let gaps = Path { path in
         for i in 0..<15 {
             path.addRect(CGRect(x: bar.minX + 13.875 + Double(i) * 13.336, y: bar.minY, width: 0.95, height: bar.height))
+        }
+    }
+}
+
+/// Always dark, also in light mode.
+private struct IndicatorBackground: View {
+    static let color = Color(white: 32 / 255)
+    private let shape = RoundedRectangle(cornerRadius: 33, style: .continuous)
+
+    var body: some View {
+        shape.fill(Self.color.shadow(.inner(color: .white.opacity(0.13), radius: 3)))
+        shape.strokeBorder(.white.opacity(0.18), lineWidth: 1)
+        shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.5)
+    }
+}
+
+/// Says whether others can hear you, in the look of the level indicator.
+struct MicrophoneView: View {
+    let isMuted: Bool?
+
+    var body: some View {
+        ZStack {
+            IndicatorBackground()
+            HStack(spacing: 12) {
+                Image(systemName: isMuted == false ? "mic.fill" : "mic.slash.fill")
+                    .font(.system(size: 25, weight: .medium))
+                    .foregroundStyle(isMuted == true ? .red : .white)
+                    .frame(width: 32)
+                Text(title)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .padding(.horizontal, 20)
+        }
+        .frame(width: SystemLevelView.size.width, height: SystemLevelView.size.height)
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var title: LocalizedStringKey {
+        switch isMuted {
+        case true?: return "Microphone Off"
+        case false?: return "Microphone On"
+        case nil: return "Not available"
         }
     }
 }

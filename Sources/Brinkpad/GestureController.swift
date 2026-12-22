@@ -22,7 +22,10 @@ final class GestureController: @unchecked Sendable {
     private let writer = LevelWriter()
     private var previewHandler: (([Touch], PadSize) -> Void)?
 
-    @MainActor private lazy var overlay = Overlay()
+    @MainActor private var overlay: Overlay { .shared }
+    @MainActor private lazy var shield = ClickShield()
+    /// The shield is up for the finger that is down now.
+    private var isShielding = false
     @MainActor private var preferences = Preferences()
     @MainActor private var session: Session?
     @MainActor private var recentApps: [pid_t] = []
@@ -50,6 +53,7 @@ final class GestureController: @unchecked Sendable {
         self.preferences = preferences
         lock.withLock {
             config.edges = preferences.activeEdges
+            config.corners = Set(preferences.corners.keys)
             config.edgeWidth = preferences.edgeWidth
             ignoreWhileTyping = preferences.ignoreWhileTyping
             for key in recognizers.keys { recognizers[key]?.config = config }
@@ -68,7 +72,9 @@ final class GestureController: @unchecked Sendable {
             recognizers.removeAll()
             activeDevice = nil
             pointer = nil
+            isShielding = false
         }
+        shield.lower()
         finish(cancelled: true)
     }
 
@@ -99,16 +105,21 @@ final class GestureController: @unchecked Sendable {
         lock.lock()
         let preview = previewHandler
         var event: EdgeRecognizer.Event?
+        var shieldChange: Bool?
         if !isPaused, !isSuspended, activeDevice == nil || activeDevice == device {
             var recognizer = recognizers[device] ?? EdgeRecognizer(config: config)
             event = recognizer.process(touches, pad: pad, time: time, isBlocked: isBlocked)
             recognizers[device] = recognizer
+            if recognizer.isCornerPending != isShielding {
+                isShielding.toggle()
+                shieldChange = isShielding
+            }
         }
         switch event {
         case .landed: pointer = CGEvent(source: nil)?.location
         case .began: activeDevice = device
         case .ended: activeDevice = nil
-        case .moved, nil: break
+        case .moved, .tapped, nil: break
         }
         var isMoveScheduled = false
         if case .moved(_, let delta, let position) = event {
@@ -124,9 +135,19 @@ final class GestureController: @unchecked Sendable {
             if let pinned { hold(pointerAt: pinned) }
             // Warping briefly mutes pointer movement; this lifts that at once.
             CGAssociateMouseAndMouseCursorPosition(1)
-        case .landed, nil: break
+        case .landed, .tapped, nil: break
         }
 
+        if let shieldChange {
+            // After a tap it stays a moment longer, because the click comes after the finger lifts.
+            var isTap = false
+            if case .tapped = event { isTap = true }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    shieldChange ? self.shield.raise() : self.shield.lower(after: isTap ? 0.4 : 0)
+                }
+            }
+        }
         if let event, event != .landed, !isMoveScheduled {
             DispatchQueue.main.async { MainActor.assumeIsolated { self.perform(event) } }
         }
@@ -159,6 +180,10 @@ final class GestureController: @unchecked Sendable {
             }
             if let next { move(next.delta, next.position) }
         case .ended(_, let cancelled): finish(cancelled: cancelled)
+        case .tapped(let corner):
+            guard let action = preferences.corners[corner] else { return }
+            tick(.levelChange)
+            ItemRunner.run(action)
         }
     }
 

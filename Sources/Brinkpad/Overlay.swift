@@ -5,6 +5,7 @@ import SwiftUI
 /// The indicator next to the matching screen edge, and the strip at the bottom.
 @MainActor
 final class Overlay {
+    static let shared = Overlay()
     private let panel: NSPanel
     private var hideTask: Task<Void, Never>?
 
@@ -52,6 +53,12 @@ final class Overlay {
 
     func showStrip(_ entries: [StripEntry], selected: Int?, cancelling: Bool) {
         show(StripView(entries: entries, selected: cancelling ? nil : selected), at: .edge(.bottom))
+    }
+
+    /// - Parameter isMuted: nil when the microphone can't be turned off.
+    func showMicrophone(isMuted: Bool?) {
+        show(MicrophoneView(isMuted: isMuted), at: .menuBar)
+        hide(after: 1.4)
     }
 
     func hide(after delay: Double = 0) {

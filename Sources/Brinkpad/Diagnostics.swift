@@ -13,6 +13,7 @@ enum Diagnostics {
         report("Volume:         ", VolumeControl())
         report("Brightness:     ", BrightnessControl())
         report("Keyboard light: ", KeyboardLightControl())
+        print("Microphone:      \(AudioDevice.defaultInput.map { !$0.hasMute && $0.volume == nil ? "can't be muted" : $0.isSilent ? "off" : "on" } ?? "none")")
         print("Accessibility:   \(ItemRunner.canPressKeys ? "allowed" : "not allowed (only needed for keyboard shortcuts)")")
     }
 

@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let status = AppStatus()
     private var pauseItem: NSMenuItem?
     private var awakeItem: NSMenuItem?
+    private var microphoneItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         gestures.apply(store.value)
@@ -38,6 +39,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return false
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        Microphone.shared.restore()
+    }
+
     @objc private func didWake() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [touches] in touches?.restart() }
     }
@@ -52,11 +57,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func addStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(
-            systemSymbolName: "rectangle.inset.filled", accessibilityDescription: "Brinkpad")
 
         let menu = NSMenu()
         pauseItem = menu.addItem(withTitle: String(localized: "Pause"), action: #selector(togglePause), keyEquivalent: "")
+        microphoneItem = menu.addItem(
+            withTitle: String(localized: "Mute Microphone"), action: #selector(toggleMicrophone), keyEquivalent: "")
         awakeItem = menu.addItem(
             withTitle: String(localized: "Keep Mac Awake"), action: #selector(toggleAwake), keyEquivalent: "")
         menu.addItem(.separator())
@@ -68,16 +73,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         item.menu = menu
         statusItem = item
         status.onChange = { [weak self] in self?.showPaused($0) }
-        KeepAwake.shared.onChange = { [weak self] in self?.showAwake($0) }
+        KeepAwake.shared.onChange = { [weak self] _ in self?.showState() }
+        Microphone.shared.onChange = { [weak self] _ in self?.showState() }
+        Microphone.shared.startObserving()
+        showState()
     }
+
+    @objc private func toggleMicrophone() { ItemRunner.run(.microphone) }
 
     @objc private func toggleAwake() { KeepAwake.shared.toggle() }
 
-    private func showAwake(_ on: Bool) {
-        awakeItem?.state = on ? .on : .off
+    /// The icon shows what is easy to forget; a silent microphone matters most.
+    private func showState() {
+        let isMuted = Microphone.shared.isMuted, isAwake = KeepAwake.shared.isOn
+        microphoneItem?.state = isMuted ? .on : .off
+        awakeItem?.state = isAwake ? .on : .off
+        let symbol = isMuted ? "mic.slash.fill" : isAwake ? "cup.and.saucer.fill" : "rectangle.inset.filled"
         statusItem?.button?.image = NSImage(
-            systemSymbolName: on ? "cup.and.saucer.fill" : "rectangle.inset.filled",
-            accessibilityDescription: "Brinkpad")
+            systemSymbolName: symbol,
+            accessibilityDescription: isMuted ? "Brinkpad, \(String(localized: "Microphone Off"))" : "Brinkpad")
     }
 
     @objc private func togglePause() { status.isPaused.toggle() }

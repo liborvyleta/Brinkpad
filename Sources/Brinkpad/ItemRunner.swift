@@ -30,6 +30,7 @@ enum ItemRunner {
         case .missionControl: return String(localized: "Mission Control")
         case .sleepDisplay: return String(localized: "Turn Off Display")
         case .keepAwake: return String(localized: "Keep Mac Awake")
+        case .microphone: return String(localized: "Mute Microphone")
         }
     }
 
@@ -51,17 +52,21 @@ enum ItemRunner {
         case .link: return .symbol("globe")
         case .shortcut: return .symbol("square.2.layers.3d.fill")
         case .keys(let combo): return .keys(combo.label)
-        case .system(let action):
-            switch action {
-            case .playPause: return .symbol("playpause.fill")
-            case .nextTrack: return .symbol("forward.fill")
-            case .previousTrack: return .symbol("backward.fill")
-            case .mute: return .symbol("speaker.slash.fill")
-            case .screenshot: return .symbol("camera.viewfinder")
-            case .missionControl: return .symbol("rectangle.3.group.fill")
-            case .sleepDisplay: return .symbol("moon.fill")
-            case .keepAwake: return .symbol("cup.and.saucer.fill")
-            }
+        case .system(let action): return .symbol(symbol(action))
+        }
+    }
+
+    static func symbol(_ action: SystemAction) -> String {
+        switch action {
+        case .playPause: return "playpause.fill"
+        case .nextTrack: return "forward.fill"
+        case .previousTrack: return "backward.fill"
+        case .mute: return "speaker.slash.fill"
+        case .screenshot: return "camera.viewfinder"
+        case .missionControl: return "rectangle.3.group.fill"
+        case .sleepDisplay: return "moon.fill"
+        case .keepAwake: return "cup.and.saucer.fill"
+        case .microphone: return "mic.slash.fill"
         }
     }
 
@@ -85,7 +90,7 @@ enum ItemRunner {
         }
     }
 
-    private static func run(_ action: SystemAction) {
+    static func run(_ action: SystemAction) {
         switch action {
         case .playPause: media(2)
         case .nextTrack: media(4)
@@ -97,6 +102,7 @@ enum ItemRunner {
         case .missionControl: launch("/usr/bin/open", ["-b", "com.apple.exposelauncher"])
         case .sleepDisplay: launch("/usr/bin/pmset", ["displaysleepnow"])
         case .keepAwake: KeepAwake.shared.toggle()
+        case .microphone: Overlay.shared.showMicrophone(isMuted: Microphone.shared.toggle())
         }
     }
 

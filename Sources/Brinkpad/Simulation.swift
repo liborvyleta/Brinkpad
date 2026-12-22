@@ -14,6 +14,7 @@ enum Simulation {
         var preferences = Preferences()
         preferences.ignoreWhileTyping = false
         preferences.strip = PreferencesStore.defaultStrip()
+        preferences.corners = [.topLeft: .microphone]
         gestures.apply(preferences)
 
         var passed = true
@@ -61,7 +62,48 @@ enum Simulation {
         check("strip appears", visible, "")
         check("strip cancels", NSWorkspace.shared.frontmostApplication == front, "")
         check("overlay hides", !NSApp.windows.contains { $0.isVisible }, "")
+        cornerTap(gestures, check)
         return passed
+    }
+
+    /// Turns the microphone off and on again, unless an app is using it.
+    private static func cornerTap(_ gestures: GestureController, _ check: (String, Bool, String) -> Void) {
+        guard let microphone = AudioDevice.defaultInput, !microphone.isInUse, !microphone.isSilent else {
+            print("skip corner tap, the microphone is in use, off or missing")
+            return
+        }
+        let volume = microphone.volume
+        func tap(whileDown: () -> Void = {}) {
+            for _ in 0..<12 {
+                let touch = Touch(id: 1, x: 6, y: 74)
+                gestures.handle(device: 1, touches: [touch], pad: pad, time: ProcessInfo.processInfo.systemUptime)
+                wait(0.008)
+            }
+            whileDown()
+            gestures.handle(device: 1, touches: [], pad: pad, time: ProcessInfo.processInfo.systemUptime)
+            wait(0.1)
+        }
+        /// The window that a click at the pointer would go to now.
+        func clickTarget() -> NSWindow? {
+            NSApp.window(withWindowNumber: NSWindow.windowNumber(at: NSEvent.mouseLocation, belowWindowWithWindowNumber: 0))
+        }
+        var caught = false
+        tap { caught = clickTarget() != nil }
+        check("corner tap turns the microphone off", microphone.isSilent, "")
+        check("  click is caught during the tap", caught, "")
+        check("  and just after it", clickTarget() != nil, "")
+        wait(0.6)
+        check("  then clicks work again", clickTarget() == nil, clickTarget().map { "\($0.frame) passes clicks through: \($0.ignoresMouseEvents)" } ?? "")
+        wait(0.6)
+        check("  it stays off", microphone.isSilent, "")
+        tap()
+        check("another tap turns it on", !microphone.isSilent && microphone.volume == volume, "")
+        Microphone.shared.toggle()
+        let wasOff = microphone.isSilent
+        Microphone.shared.restore()
+        wait(0.2)
+        check("quitting turns it on", wasOff && !microphone.isSilent && microphone.volume == volume, "")
+        wait(1.7)
     }
 
     private static func slide(
