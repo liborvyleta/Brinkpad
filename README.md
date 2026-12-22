@@ -14,21 +14,24 @@ A free, open-source menu bar app for macOS. For MacBook trackpads and Magic Trac
 
 ### [Download for Mac](https://github.com/liborvyleta/Brinkpad/releases/latest/download/Brinkpad.dmg)
 
-<a href="docs/intro.mp4"><img src="docs/intro.webp" width="820" alt="A hand on a MacBook trackpad: sliding along the right edge changes the volume, the left edge the brightness, the top edge the keyboard light, and the bottom edge picks an app"></a>
+<a href="docs/intro.mp4"><img src="docs/intro.webp" width="820" alt="A hand on a MacBook trackpad: sliding along the right edge changes the volume, the left edge the brightness, the top edge the keyboard light, a press in the corner mutes the microphone, and the bottom edge picks an app"></a>
 
 <sub><a href="docs/intro.mp4">Watch with sound</a> · Real footage, with the app's indicator added on top.</sub>
 
 </div>
 
-## Slide a finger along an edge
+## Slide along an edge, press a corner
 
-| Edge | What it does |
+| | What it does |
 | --- | --- |
 | **Right** | Volume |
 | **Left** | Display brightness |
 | **Top** | Keyboard light, also on Macs without keys for it |
 | **Bottom** | A strip of your apps, files, links and shortcuts. Lift your finger to open one. |
+| **Corners** | Off until you choose: controls for calls, music, or anything you like |
 
+- **Ready for calls.** One press in a corner mutes the microphone in every app, FaceTime included, and the menu bar shows it. The other corners switch the camera and raise your hand in Teams, Zoom and Google Meet, and blur the background in Teams.
+- **Skip a song without leaving your work.** Corners can also control music, open apps or run shortcuts.
 - **A strip for every app.** Safari can have different items than your code editor.
 - **Feels native.** The level follows your finger in the same 16 steps as the keys, with a tick for each. Hold <kbd>⌥</kbd> for finer control.
 - **Stays out of the way.** Pointing, scrolling and typing work as before.
@@ -47,7 +50,7 @@ A free, open-source menu bar app for macOS. For MacBook trackpads and Magic Trac
 2. Open Brinkpad. macOS will say it can't verify the app, because it isn't notarized by Apple.
 3. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
 
-Works on Apple silicon and Intel, with a built-in trackpad or a Magic Trackpad. Accessibility access is optional and only needed for keyboard shortcuts in the strip.
+Works on Apple silicon and Intel, with a built-in trackpad or a Magic Trackpad. Accessibility access is optional and only needed to press keys: your own shortcuts, and the camera, hand and background in meeting apps.
 
 Brinkpad speaks English, Czech, Slovak, German, French and Spanish.
 
@@ -64,6 +67,14 @@ scripts/build.sh --install
 ## Good to know
 
 Apple has no public way to read the trackpad or set the brightness, so Brinkpad uses private macOS frameworks and a macOS update can break a feature. Brightness works on built-in and Apple displays only.
+
+macOS doesn't let one app switch the camera of another, so Brinkpad presses the meeting app's own shortcut while it is in front. What works depends on the app:
+
+| | Camera | Raise hand | Blur background | Share screen | Leave |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| **Teams** | ✓ | ✓ | ✓ | ✓ | ✓ |
+| **Zoom** | ✓ | ✓ | | ✓ | ✓ |
+| **Google Meet** | ✓ | ✓ | | | |
 
 Something not working? [Open an issue](https://github.com/liborvyleta/Brinkpad/issues).
 
