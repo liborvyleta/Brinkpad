@@ -29,18 +29,22 @@ final class Overlay {
 
     func showLevel(_ level: Double?, of action: EdgeAction, at edge: PadEdge, style: IndicatorStyle) {
         let shown = Shown(action: action, edge: edge, style: style, isAvailable: level != nil)
-        model.level = level
+        if model.level != level { model.level = level }
         // While a slide runs only the level changes; laying out the panel again would cost frames.
         if shown == self.shown, hideTask == nil { return }
-        switch style {
-        case .system: show(LiveLevelView(model: model) { SystemLevelView(level: $0, action: action) }, at: .menuBar)
-        case .edge:
+        let place: Place = style == .system ? .menuBar : .edge(edge)
+        if shown == self.shown {
+            // The same indicator again: only bring it back.
+            present(at: place)
+        } else if style == .system {
+            show(LiveLevelView(model: model) { SystemLevelView(level: $0, action: action) }, at: place)
+        } else {
             show(LiveLevelView(model: model) {
                 LevelView(level: $0, action: action, isVertical: edge.isVertical)
-            }, at: .edge(edge))
+            }, at: place)
         }
         self.shown = shown
-        withAnimation(.spring(duration: 0.22, bounce: 0.2)) { model.isExpanded = true }
+        scale(from: Self.smallScale, to: 1, with: CASpringAnimation(perceptualDuration: 0.22, bounce: 0.2))
     }
 
     private struct Shown: Equatable {
@@ -49,6 +53,7 @@ final class Overlay {
 
     private static let shadowPadding = 24.0
     private let model = LevelModel()
+    /// What the panel holds, also while it is hidden.
     private var shown: Shown?
 
     func showStrip(_ entries: [StripEntry], selected: Int?, cancelling: Bool) {
@@ -68,10 +73,15 @@ final class Overlay {
 
     func hide(after delay: Double = 0) {
         hideTask?.cancel()
-        hideTask = Task { [panel, model] in
+        hideTask = Task { [self] in
             try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled else { return }
-            withAnimation(.easeIn(duration: 0.18)) { model.isExpanded = false }
+            if shown != nil {
+                let animation = CABasicAnimation()
+                animation.duration = 0.18
+                animation.timingFunction = CAMediaTimingFunction(name: .easeIn)
+                scale(from: 1, to: Self.smallScale, with: animation)
+            }
             NSAnimationContext.beginGrouping()
             NSAnimationContext.current.duration = 0.18
             panel.animator().alphaValue = 0
@@ -85,9 +95,29 @@ final class Overlay {
 
     private var hosting: NSHostingView<AnyView>?
 
+    /// Levels grow a little when they appear and shrink when they go. The window server
+    /// animates that on its own; in SwiftUI it would draw the indicator again for every frame.
+    private static let smallScale = 0.9
+
+    private func scale(from: Double, to: Double, with animation: CABasicAnimation) {
+        guard let layer = hosting?.layer else { return }
+        func scaled(_ scale: Double) -> CATransform3D {
+            // The layer's own anchor is a corner.
+            let x = layer.bounds.width * (0.5 - layer.anchorPoint.x), y = layer.bounds.height * (0.5 - layer.anchorPoint.y)
+            return CATransform3DTranslate(CATransform3DScale(CATransform3DMakeTranslation(x, y, 0), scale, scale, 1), -x, -y, 0)
+        }
+        animation.keyPath = "transform"
+        animation.fromValue = scaled(from)
+        animation.toValue = scaled(to)
+        if to != 1 {
+            // Stays small until the panel is gone.
+            animation.fillMode = .forwards
+            animation.isRemovedOnCompletion = false
+        }
+        layer.add(animation, forKey: "scale")
+    }
+
     private func show(_ view: some View, at place: Place) {
-        hideTask?.cancel()
-        hideTask = nil
         shown = nil
         let root = AnyView(view.padding(Self.shadowPadding))
         let hosting = self.hosting ?? {
@@ -97,10 +127,18 @@ final class Overlay {
             return new
         }()
         hosting.rootView = root
+        hosting.layer?.removeAnimation(forKey: "scale")
+        size = hosting.fittingSize
+        present(at: place)
+    }
 
+    private var size = CGSize.zero
+
+    private func present(at place: Place) {
+        hideTask?.cancel()
+        hideTask = nil
         let mouse = NSEvent.mouseLocation
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ?? .main else { return }
-        let size = hosting.fittingSize
         let area = screen.visibleFrame
         var origin = NSPoint(x: area.midX - size.width / 2, y: area.midY - size.height / 2)
         switch place {
@@ -125,13 +163,11 @@ final class Overlay {
 @MainActor
 final class LevelModel: ObservableObject {
     @Published var level: Double?
-    /// Grows a little when it appears and shrinks when it goes.
-    @Published var isExpanded = false
 }
 
 private struct LiveLevelView<Content: View>: View {
     @ObservedObject var model: LevelModel
     @ViewBuilder let content: (Double?) -> Content
 
-    var body: some View { content(model.level).scaleEffect(model.isExpanded ? 1 : 0.9) }
+    var body: some View { content(model.level) }
 }
