@@ -65,6 +65,7 @@ struct SettingsView: View {
 private struct Sidebar: View {
     @ObservedObject var status: AppStatus
     @Binding var pane: SettingsPane
+    @ObservedObject private var updates = UpdateChecker.shared
     @FocusState private var isFocused: Bool
 
     var body: some View {
@@ -72,6 +73,13 @@ private struct Sidebar: View {
             header.padding(.bottom, 14)
             ForEach([SettingsPane.trackpad, .strip, .general]) { SidebarRow(pane: $0, selection: $pane) }
             Spacer()
+            if let version = updates.available {
+                Link(destination: UpdateChecker.page) {
+                    SidebarLabel(symbol: "arrow.down", color: .green, title: String(localized: "Get \(version.description)…"))
+                }
+                .buttonStyle(.plain)
+                .focusable(false)
+            }
             SidebarRow(pane: .about, selection: $pane)
         }
         .padding(.horizontal, 10)
@@ -115,24 +123,35 @@ private struct Sidebar: View {
 private struct SidebarRow: View {
     let pane: SettingsPane
     @Binding var selection: SettingsPane
-    @State private var isHovered = false
 
     var body: some View {
         let isSelected = pane == selection
         Button { selection = pane } label: {
-            HStack(spacing: 9) {
-                Tile(symbol: pane.symbol, color: pane.color, size: 24)
-                Text(verbatim: pane.title).font(.system(size: 13, weight: isSelected ? .semibold : .regular))
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 7)
-            .frame(height: 36)
-            .background(.primary.opacity(isSelected ? 0.12 : isHovered ? 0.05 : 0), in: .rect(cornerRadius: 10, style: .continuous))
-            .contentShape(.rect)
+            SidebarLabel(symbol: pane.symbol, color: pane.color, title: pane.title, isSelected: isSelected)
         }
         .buttonStyle(.plain)
         .focusable(false)
-        .onHover { isHovered = $0 }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+private struct SidebarLabel: View {
+    let symbol: String
+    let color: Color
+    let title: String
+    var isSelected = false
+    @State private var isHovered = false
+
+    var body: some View {
+        HStack(spacing: 9) {
+            Tile(symbol: symbol, color: color, size: 24)
+            Text(verbatim: title).font(.system(size: 13, weight: isSelected ? .semibold : .regular)).lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 7)
+        .frame(height: 36)
+        .background(.primary.opacity(isSelected ? 0.12 : isHovered ? 0.05 : 0), in: .rect(cornerRadius: 10, style: .continuous))
+        .contentShape(.rect)
+        .onHover { isHovered = $0 }
     }
 }

@@ -9,7 +9,7 @@ struct AboutPane: View {
                 .accessibilityHidden(true)
             Text(verbatim: "Brinkpad").font(.system(size: 26, weight: .bold))
             Text("Version \(AppInfo.version)").foregroundStyle(.secondary)
-            Text("Brinkpad has no network code and collects nothing.")
+            Text("Brinkpad collects nothing. It only goes online to look for a new version.")
                 .padding(.top, 8)
             HStack {
                 Link("Source Code", destination: AppInfo.website)

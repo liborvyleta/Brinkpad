@@ -17,11 +17,12 @@
 "Bottom Left Corner" = "Levý dolní roh";
 "Bottom Right Corner" = "Pravý dolní roh";
 "Brightness" = "Jas";
-"Brinkpad has no network code and collects nothing." = "Brinkpad nekomunikuje po síti a nic nesbírá.";
+"Brinkpad collects nothing. It only goes online to look for a new version." = "Brinkpad nic nesbírá. K internetu se připojí, jen když hledá novou verzi.";
 "Brinkpad is ready whenever you start your Mac." = "Brinkpad bude připravený po každém zapnutí Macu.";
 "Brinkpad restarts to change the language." = "Změna jazyka Brinkpad restartuje.";
 "Build" = "Sestavit";
 "Camera On or Off" = "Zapnout nebo vypnout kameru";
+"Check for updates" = "Hledat aktualizace";
 "Cancel" = "Zrušit";
 "Click a corner in the picture to change it." = "Roh změníš kliknutím na obrázku.";
 "Close Tab" = "Zavřít panel";
@@ -37,6 +38,8 @@
 "File or Folder…" = "Soubor nebo složka…";
 "Forward" = "Vpřed";
 "General" = "Obecné";
+"Get %@…" = "Stáhnout %@…";
+"Get Brinkpad %@…" = "Stáhnout Brinkpad %@…";
 "Go to File" = "Přejít na soubor";
 "Haptic feedback" = "Hmatová odezva";
 "Hide" = "Skrýt";
@@ -81,6 +84,7 @@
 "Nothing" = "Nic";
 "Off" = "Vypnuto";
 "On" = "Zapnuto";
+"Once a day Brinkpad asks GitHub for the newest version." = "Jednou denně se Brinkpad zeptá GitHubu na nejnovější verzi.";
 "Open at login" = "Otevřít při přihlášení";
 "Panel" = "Panel";
 "Pause in these apps" = "Pozastavit v těchto aplikacích";

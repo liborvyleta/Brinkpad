@@ -11,13 +11,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var statusItem: NSStatusItem?
     private var settingsWindow: NSWindow?
     private let status = AppStatus()
+    private var updateItem: NSMenuItem?
     private var pauseItem: NSMenuItem?
     private var awakeItem: NSMenuItem?
     private var microphoneItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         gestures.apply(store.value)
-        store.onChange = { [gestures] in gestures.apply($0) }
+        store.onChange = { [gestures] in
+            gestures.apply($0)
+            UpdateChecker.shared.setEnabled($0.checksForUpdates)
+        }
 
         let source = TouchSource { [gestures] in gestures.handle(device: $0, touches: $1, pad: $2, time: $3) }
         source.onRestart = { [gestures] in gestures.reset() }
@@ -30,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             self, selector: #selector(didActivate), name: NSWorkspace.didActivateApplicationNotification, object: nil)
 
         addStatusItem()
+        UpdateChecker.shared.setEnabled(store.value.checksForUpdates)
         if store.isFirstLaunch || CommandLine.arguments.contains("--settings") { openSettings() }
     }
 
@@ -59,6 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
 
         let menu = NSMenu()
+        updateItem = menu.addItem(withTitle: "", action: #selector(openUpdate), keyEquivalent: "")
         pauseItem = menu.addItem(withTitle: String(localized: "Pause"), action: #selector(togglePause), keyEquivalent: "")
         microphoneItem = menu.addItem(
             withTitle: String(localized: "Mute Microphone"), action: #selector(toggleMicrophone), keyEquivalent: "")
@@ -76,8 +82,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         KeepAwake.shared.onChange = { [weak self] _ in self?.showState() }
         Microphone.shared.onChange = { [weak self] _ in self?.showState() }
         Microphone.shared.startObserving()
+        UpdateChecker.shared.onChange = { [weak self] in self?.showState() }
         showState()
     }
+
+    @objc private func openUpdate() { NSWorkspace.shared.open(UpdateChecker.page) }
 
     @objc private func toggleMicrophone() { ItemRunner.run(.microphone) }
 
@@ -89,9 +98,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         microphoneItem?.state = isMuted ? .on : .off
         awakeItem?.state = isAwake ? .on : .off
         let symbol = isMuted ? "mic.slash.fill" : isAwake ? "cup.and.saucer.fill" : "rectangle.inset.filled"
-        statusItem?.button?.image = NSImage(
-            systemSymbolName: symbol,
-            accessibilityDescription: isMuted ? "Brinkpad, \(String(localized: "Microphone Off"))" : "Brinkpad")
+        var description = isMuted ? "Brinkpad, \(String(localized: "Microphone Off"))" : "Brinkpad"
+        var image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        if let version = UpdateChecker.shared.available {
+            let title = String(localized: "Get Brinkpad \(version.description)…")
+            updateItem?.title = title
+            description += ", \(title)"
+            image = image?.withDot
+        }
+        updateItem?.isHidden = UpdateChecker.shared.available == nil
+        image?.accessibilityDescription = description
+        statusItem?.button?.image = image
     }
 
     @objc private func togglePause() { status.isPaused.toggle() }
@@ -145,5 +162,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             window?.delegate = nil
             window?.contentViewController = nil
         }
+    }
+}
+
+extension NSImage {
+    /// The symbol with a dot in its corner, like the badge of an app that wants attention.
+    var withDot: NSImage {
+        let radius = 2.75, gap = 1.5, size = NSSize(width: size.width + 2, height: size.height + 2)
+        let image = NSImage(size: size, flipped: false) { _ in
+            self.draw(in: NSRect(origin: .zero, size: self.size))
+            let center = NSPoint(x: size.width - radius, y: size.height - radius)
+            func circle(_ radius: Double) -> NSBezierPath {
+                NSBezierPath(ovalIn: NSRect(x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius))
+            }
+            NSGraphicsContext.current?.compositingOperation = .destinationOut
+            circle(radius + gap).fill()
+            NSGraphicsContext.current?.compositingOperation = .sourceOver
+            circle(radius).fill()
+            return true
+        }
+        image.isTemplate = true
+        return image
     }
 }

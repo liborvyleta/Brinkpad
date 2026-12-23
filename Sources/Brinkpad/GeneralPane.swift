@@ -21,6 +21,11 @@ struct GeneralPane: View {
                 } label: {
                     RowLabel(title: "Language", detail: "Brinkpad restarts to change the language.", symbol: "globe", color: .blue)
                 }
+                Toggle(isOn: $store.value.checksForUpdates) {
+                    RowLabel(
+                        title: "Check for updates", detail: "Once a day Brinkpad asks GitHub for the newest version.",
+                        symbol: "arrow.down", color: .indigo)
+                }
                 LabeledContent {
                     if hasAccess {
                         Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)

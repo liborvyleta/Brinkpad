@@ -17,11 +17,12 @@
 "Bottom Left Corner" = "Coin inférieur gauche";
 "Bottom Right Corner" = "Coin inférieur droit";
 "Brightness" = "Luminosité";
-"Brinkpad has no network code and collects nothing." = "Brinkpad ne contient aucun code réseau et ne collecte rien.";
+"Brinkpad collects nothing. It only goes online to look for a new version." = "Brinkpad ne collecte rien. Il ne se connecte que pour chercher une nouvelle version.";
 "Brinkpad is ready whenever you start your Mac." = "Brinkpad est prêt à chaque démarrage de votre Mac.";
 "Brinkpad restarts to change the language." = "Brinkpad redémarre pour changer de langue.";
 "Build" = "Compiler";
 "Camera On or Off" = "Activer ou couper la caméra";
+"Check for updates" = "Rechercher les mises à jour";
 "Cancel" = "Annuler";
 "Click a corner in the picture to change it." = "Cliquez sur un coin de l’image pour le modifier.";
 "Close Tab" = "Fermer l’onglet";
@@ -37,6 +38,8 @@
 "File or Folder…" = "Fichier ou dossier…";
 "Forward" = "Suivant";
 "General" = "Général";
+"Get %@…" = "Obtenir %@…";
+"Get Brinkpad %@…" = "Obtenir Brinkpad %@…";
 "Go to File" = "Aller au fichier";
 "Haptic feedback" = "Retour haptique";
 "Hide" = "Masquer";
@@ -81,6 +84,7 @@
 "Nothing" = "Rien";
 "Off" = "Désactivé";
 "On" = "Activé";
+"Once a day Brinkpad asks GitHub for the newest version." = "Une fois par jour, Brinkpad demande à GitHub quelle est la dernière version.";
 "Open at login" = "Ouvrir à la connexion";
 "Panel" = "Panneau";
 "Pause in these apps" = "Suspendre dans ces apps";

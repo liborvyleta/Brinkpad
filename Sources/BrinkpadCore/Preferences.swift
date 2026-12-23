@@ -108,6 +108,7 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var pausedApps: [String] = []
     /// The setup hints in Settings were closed.
     public var setupDismissed = false
+    public var checksForUpdates = true
 
     public init() {}
 
@@ -176,5 +177,6 @@ public struct Preferences: Codable, Equatable, Sendable {
         indicator = read(.indicator, d.indicator)
         pausedApps = read(.pausedApps, d.pausedApps)
         setupDismissed = read(.setupDismissed, d.setupDismissed)
+        checksForUpdates = read(.checksForUpdates, d.checksForUpdates)
     }
 }
