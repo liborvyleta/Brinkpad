@@ -21,6 +21,7 @@ final class GestureController: @unchecked Sendable {
     private var pendingMove: (delta: Double, position: EdgeRecognizer.Position)?
     private let writer = LevelWriter()
     private var previewHandler: (([Touch], PadSize) -> Void)?
+    private var previewed: (fingers: Int, time: Double) = (0, 0)
 
     @MainActor private var overlay: Overlay { .shared }
     @MainActor private lazy var shield = ClickShield()
@@ -112,7 +113,7 @@ final class GestureController: @unchecked Sendable {
 
     func handle(device: UInt, touches: [Touch], pad: PadSize, time: Double) {
         lock.lock()
-        let preview = previewHandler
+        let preview = previewHandler.flatMap { isPreviewDue(touches.count, time) ? $0 : nil }
         var event: EdgeRecognizer.Event?
         var shieldChange: Bool?
         if !isPaused, !isSuspended, activeDevice == nil || activeDevice == device {
@@ -163,6 +164,13 @@ final class GestureController: @unchecked Sendable {
         if let preview {
             DispatchQueue.main.async { preview(touches, pad) }
         }
+    }
+
+    /// Trackpads report faster than screens draw. A finger that lands or lifts always counts.
+    private func isPreviewDue(_ fingers: Int, _ time: Double) -> Bool {
+        guard fingers != previewed.fingers || (fingers > 0 && abs(time - previewed.time) >= 0.015) else { return false }
+        previewed = (fingers, time)
+        return true
     }
 
     /// Keeps the pointer still during a slide. Needs no permission, unlike an event tap.

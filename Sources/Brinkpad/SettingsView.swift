@@ -34,7 +34,7 @@ enum SettingsPane: CaseIterable, Identifiable {
 
 struct SettingsView: View {
     @ObservedObject var store: PreferencesStore
-    @ObservedObject var preview: TouchPreview
+    let preview: TouchPreview
     @ObservedObject var status: AppStatus
     @State var pane = SettingsPane.trackpad
 

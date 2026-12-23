@@ -3,7 +3,7 @@ import SwiftUI
 
 struct TrackpadPane: View {
     @ObservedObject var store: PreferencesStore
-    @ObservedObject var preview: TouchPreview
+    let preview: TouchPreview
 
     var body: some View {
         Form {
@@ -260,51 +260,172 @@ private struct PadPicture: View {
     @ObservedObject var preview: TouchPreview
 
     var body: some View {
+        let layout = PadLayout(preferences: preferences, pad: preview.pad)
         Canvas { context, size in
-            let scale = size.width / preview.pad.width
-            let shape = Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 20, style: .continuous)
+            let shape = layout.shape(size)
             context.fill(shape, with: .linearGradient(
                 Gradient(colors: [.primary.opacity(0.04), .primary.opacity(0.09)]),
                 startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
-
             var inside = context
             inside.clip(to: shape)
-            let strip = preferences.edgeWidth * scale
-            // Bars stop short of the corners, which have their own buttons.
-            let corner = preferences.cornerSize * scale
-            let gap = max(preferences.corners.isEmpty ? 40 : corner + 4, strip + 6), pad = 4.0
-            for place in preferences.corners.keys {
-                let zone = CGRect(
-                    x: place.edges.side == .left ? 0 : size.width - corner,
-                    y: place.edges.end == .top ? 0 : size.height - corner, width: corner, height: corner)
-                let isTouched = preview.touches.contains { preview.pad.corner(of: $0, size: preferences.cornerSize) == place }
-                inside.fill(
-                    Path(roundedRect: zone, cornerRadius: 14, style: .continuous),
-                    with: .color(isTouched ? .accentColor.opacity(0.45) : .primary.opacity(0.07)))
-            }
-            for edge in PadEdge.allCases where preferences[edge] != .none {
-                let zone: CGRect
-                switch edge {
-                case .left: zone = CGRect(x: pad, y: gap, width: strip - pad, height: size.height - 2 * gap)
-                case .right: zone = CGRect(x: size.width - strip, y: gap, width: strip - pad, height: size.height - 2 * gap)
-                case .top: zone = CGRect(x: gap, y: pad, width: size.width - 2 * gap, height: strip - pad)
-                case .bottom: zone = CGRect(x: gap, y: size.height - strip, width: size.width - 2 * gap, height: strip - pad)
-                }
-                let touched = preview.touches.contains { preview.pad.inset(of: $0, from: edge) <= preferences.edgeWidth }
-                let bar = Path(roundedRect: zone, cornerRadius: min(zone.width, zone.height) / 2, style: .continuous)
-                inside.fill(bar, with: .color(preferences[edge].color.opacity(touched ? 1 : 0.55)))
-            }
+            for zone in layout.zones { inside.fill(layout.path(zone, size), with: .color(layout.color(zone))) }
             context.stroke(shape, with: .color(.primary.opacity(0.2)), lineWidth: 1)
+        }
+        .overlay { Fingers(layout: layout, preview: preview) }
+        .accessibilityHidden(true)
+    }
+}
 
-            for touch in preview.touches {
-                let center = CGPoint(x: touch.x * scale, y: size.height - touch.y * scale)
-                let radius = max(4, touch.diameter / 2) * scale
-                let dot = Path(ellipseIn: CGRect(
-                    x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
-                inside.fill(dot, with: .color(.accentColor.opacity(0.75)))
-                inside.stroke(dot, with: .color(.white.opacity(0.8)), lineWidth: 1.5)
+/// The fingers and the zones they touch. Layers can follow a finger without
+/// laying out the window again, which SwiftUI does for every change.
+private struct Fingers: NSViewRepresentable {
+    let layout: PadLayout
+    let preview: TouchPreview
+
+    func makeNSView(context: Context) -> FingerView { FingerView() }
+
+    func updateNSView(_ view: FingerView, context: Context) {
+        view.picture = layout
+        view.touches = preview.touches
+        preview.onTouches = { [weak view] in view?.touches = $0 }
+    }
+}
+
+private final class FingerView: NSView {
+    var picture: PadLayout? { didSet { needsLayout = true } }
+    var touches: [Touch] = [] { didSet { show() } }
+    private var dots: [CAShapeLayer] = []
+    private var highlights: [CAShapeLayer] = []
+    /// Highlighted now, or nil when they have to be drawn again.
+    private var zones: [PadLayout.Zone]?
+    private static let radius = 20.0
+
+    override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.cornerRadius = 20
+        layer?.cornerCurve = .continuous
+        layer?.masksToBounds = true
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func layout() {
+        super.layout()
+        zones = nil
+        show()
+    }
+
+    private func show() {
+        guard let picture, bounds.width > 0 else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+
+        let touched = picture.touchedZones(touches)
+        if touched != zones {
+            zones = touched
+            highlights.forEach { $0.removeFromSuperlayer() }
+            highlights = touched.map { zone in
+                let shape = CAShapeLayer()
+                shape.path = picture.path(zone, bounds.size).cgPath
+                shape.fillColor = picture.highlight(zone)
+                layer?.insertSublayer(shape, at: 0)
+                return shape
             }
         }
-        .accessibilityHidden(true)
+        while dots.count < touches.count { dots.append(dot()) }
+        let scale = picture.scale(bounds.size)
+        for (index, dot) in dots.enumerated() {
+            dot.isHidden = index >= touches.count
+            guard index < touches.count else { continue }
+            let touch = touches[index], radius = max(4, touch.diameter / 2) * scale
+            // The shape is drawn once; the graphics processor moves and scales it.
+            dot.position = CGPoint(x: touch.x * scale, y: bounds.height - touch.y * scale)
+            dot.setAffineTransform(CGAffineTransform(scaleX: radius / Self.radius, y: radius / Self.radius))
+        }
+    }
+
+    private func dot() -> CAShapeLayer {
+        let dot = CAShapeLayer()
+        dot.path = CGPath(
+            ellipseIn: CGRect(x: -Self.radius, y: -Self.radius, width: Self.radius * 2, height: Self.radius * 2), transform: nil)
+        dot.fillColor = NSColor.controlAccentColor.withAlphaComponent(0.75).cgColor
+        dot.strokeColor = NSColor.white.withAlphaComponent(0.8).cgColor
+        dot.lineWidth = 1.5
+        dot.contentsScale = window?.backingScaleFactor ?? 2
+        layer?.addSublayer(dot)
+        return dot
+    }
+}
+
+/// Where the edges and corners are in the picture.
+private struct PadLayout {
+    let preferences: Preferences
+    let pad: PadSize
+
+    func scale(_ size: CGSize) -> Double { size.width / pad.width }
+
+    func shape(_ size: CGSize) -> Path {
+        Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 20, style: .continuous)
+    }
+
+    enum Zone: Equatable { case edge(PadEdge), corner(PadCorner) }
+
+    /// Everything that does something.
+    var zones: [Zone] {
+        PadCorner.allCases.filter { preferences.corners[$0] != nil }.map(Zone.corner)
+            + PadEdge.allCases.filter { preferences[$0] != .none }.map(Zone.edge)
+    }
+
+    func touchedZones(_ touches: [Touch]) -> [Zone] {
+        touches.isEmpty ? [] : zones.filter { zone in
+            touches.contains {
+                switch zone {
+                case .edge(let edge): return pad.inset(of: $0, from: edge) <= preferences.edgeWidth
+                case .corner(let corner): return pad.corner(of: $0, size: preferences.cornerSize) == corner
+                }
+            }
+        }
+    }
+
+    func color(_ zone: Zone) -> Color {
+        switch zone {
+        case .edge(let edge): return preferences[edge].color.opacity(0.55)
+        case .corner: return .primary.opacity(0.07)
+        }
+    }
+
+    func highlight(_ zone: Zone) -> CGColor {
+        switch zone {
+        case .edge(let edge): return NSColor(preferences[edge].color).cgColor
+        case .corner: return NSColor.controlAccentColor.withAlphaComponent(0.45).cgColor
+        }
+    }
+
+    func path(_ zone: Zone, _ size: CGSize) -> Path {
+        let rect: CGRect
+        switch zone {
+        case .corner(let corner):
+            let side = preferences.cornerSize * scale(size)
+            rect = CGRect(
+                x: corner.edges.side == .left ? 0 : size.width - side,
+                y: corner.edges.end == .top ? 0 : size.height - side, width: side, height: side)
+            return Path(roundedRect: rect, cornerRadius: 14, style: .continuous)
+        case .edge(let edge):
+            let strip = preferences.edgeWidth * scale(size), margin = 4.0
+            // Bars stop short of the corners, which have their own buttons.
+            let gap = max(preferences.corners.isEmpty ? 40 : preferences.cornerSize * scale(size) + 4, strip + 6)
+            switch edge {
+            case .left: rect = CGRect(x: margin, y: gap, width: strip - margin, height: size.height - 2 * gap)
+            case .right: rect = CGRect(x: size.width - strip, y: gap, width: strip - margin, height: size.height - 2 * gap)
+            case .top: rect = CGRect(x: gap, y: margin, width: size.width - 2 * gap, height: strip - margin)
+            case .bottom: rect = CGRect(x: gap, y: size.height - strip, width: size.width - 2 * gap, height: strip - margin)
+            }
+            return Path(roundedRect: rect, cornerRadius: min(rect.width, rect.height) / 2, style: .continuous)
+        }
     }
 }

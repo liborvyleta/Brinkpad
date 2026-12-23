@@ -2,11 +2,13 @@ import BrinkpadCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Live finger positions for the trackpad picture.
+/// Live finger positions for the trackpad picture. They change up to sixty times
+/// a second, so they go straight to the view that draws them.
 @MainActor
 final class TouchPreview: ObservableObject {
-    @Published var touches: [Touch] = []
     @Published var pad = PadSize(width: 119, height: 80)
+    var touches: [Touch] = [] { didSet { onTouches?(touches) } }
+    var onTouches: (([Touch]) -> Void)?
 }
 
 /// Whether the edges work at all, shared by the menu bar and Settings.

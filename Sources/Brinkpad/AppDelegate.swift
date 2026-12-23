@@ -117,18 +117,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             window.center()
             settingsWindow = window
         }
+        NSApp.activate(ignoringOtherApps: true)
+        settingsWindow?.makeKeyAndOrderFront(nil)
+        updatePreview()
+    }
+
+    /// Fingers are only drawn while someone can see them.
+    private func updatePreview() {
+        preview.touches = []
+        guard settingsWindow?.occlusionState.contains(.visible) == true else { return gestures.setPreview(nil) }
         gestures.setPreview { [preview] touches, pad in
             MainActor.assumeIsolated {
                 preview.touches = touches
                 if preview.pad != pad { preview.pad = pad }
             }
         }
-        NSApp.activate(ignoringOtherApps: true)
-        settingsWindow?.makeKeyAndOrderFront(nil)
     }
 
+    func windowDidChangeOcclusionState(_ notification: Notification) { updatePreview() }
+
+    /// Settings take more memory than the rest of the app, so they don't stay around.
     func windowWillClose(_ notification: Notification) {
-        gestures.setPreview(nil)
-        preview.touches = []
+        let window = settingsWindow
+        settingsWindow = nil
+        updatePreview()
+        DispatchQueue.main.async {
+            window?.delegate = nil
+            window?.contentViewController = nil
+        }
     }
 }
