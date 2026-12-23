@@ -36,7 +36,7 @@ A free, open-source menu bar app for macOS. For MacBook trackpads and Magic Trac
 - **Feels native.** The level follows your finger in the same 16 steps as the keys, with a tick for each. Hold <kbd>⌥</kbd> for finer control.
 - **Stays out of the way.** Pointing, scrolling and typing work as before.
 - **Light.** A 1 MB download. Brinkpad sleeps until you touch the trackpad, and then uses less than 1% of one processor core while you point and scroll.
-- **Private.** No network code, no tracking.
+- **Private.** No tracking, no account. Once a day Brinkpad asks GitHub for the number of the newest version and tells you when there is one. You can turn that off.
 
 <div align="center">
 <picture>
