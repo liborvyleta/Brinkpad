@@ -122,9 +122,7 @@ final class TrackingTests: XCTestCase {
             MeetingShortcut.keys(for: action, bundleID: app, windowTitle: title)
         }
         XCTAssertEqual(keys(.camera, "com.microsoft.teams2"), "⇧⌘O")
-        XCTAssertEqual(keys(.background, "com.microsoft.teams2"), "⇧⌘P")
         XCTAssertEqual(keys(.camera, "us.zoom.xos"), "⇧⌘V")
-        XCTAssertNil(keys(.background, "us.zoom.xos"))
         XCTAssertEqual(keys(.camera, "com.google.Chrome", "Meet – abc-defg-hij"), "⌘E")
         XCTAssertEqual(keys(.camera, "com.apple.Safari", "Standup | Microsoft Teams"), "⇧⌘O")
         XCTAssertEqual(keys(.raiseHand, "us.zoom.xos"), "⌥Y")
@@ -134,6 +132,15 @@ final class TrackingTests: XCTestCase {
         XCTAssertNil(keys(.camera, "com.google.Chrome"))
         XCTAssertNil(keys(.camera, "com.apple.TextEdit", "Google Meet"))
         XCTAssertNil(keys(.mute, "com.microsoft.teams2"))
+    }
+
+    func testKnowsCalls() {
+        for id in ["com.microsoft.teams2", "us.zoom.xos", "com.apple.FaceTime"] {
+            XCTAssertTrue(MeetingShortcut.isCall(bundleID: id, windowTitle: nil), id)
+        }
+        XCTAssertTrue(MeetingShortcut.isCall(bundleID: "com.google.Chrome", windowTitle: "Meet – abc-defg-hij"))
+        XCTAssertFalse(MeetingShortcut.isCall(bundleID: "com.google.Chrome", windowTitle: "News"))
+        XCTAssertFalse(MeetingShortcut.isCall(bundleID: "com.apple.TextEdit", windowTitle: "Google Meet"))
     }
 
     func testAppStripReplacesTheMainOne() {

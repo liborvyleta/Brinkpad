@@ -9,7 +9,6 @@ public enum MeetingShortcut {
         .raiseHand: [.teams: "⇧⌘K", .zoom: "⌥Y", .meet: "⌃⌘H"],
         .shareScreen: [.teams: "⇧⌘E", .zoom: "⇧⌘S"],
         .leaveCall: [.teams: "⇧⌘H", .zoom: "⌘W"],
-        .background: [.teams: "⇧⌘P"],
     ]
 
     /// - Parameters:
@@ -18,6 +17,11 @@ public enum MeetingShortcut {
     /// - Returns: modifiers followed by one key, or nil when that app has no such shortcut.
     public static func keys(for action: SystemAction, bundleID: String, windowTitle: String?) -> String? {
         app(bundleID, windowTitle ?? "").flatMap { keys[action]?[$0] }
+    }
+
+    /// Whether the front window belongs to an app for calls.
+    public static func isCall(bundleID: String, windowTitle: String?) -> Bool {
+        bundleID == "com.apple.FaceTime" || app(bundleID, windowTitle ?? "") != nil
     }
 
     private static func app(_ bundleID: String, _ title: String) -> App? {

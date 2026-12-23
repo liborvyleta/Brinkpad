@@ -13,6 +13,8 @@
 "Back" = "Zurück";
 "Bar at the screen edge" = "Balken am Bildschirmrand";
 "Blur Background" = "Hintergrund weichzeichnen";
+"Blur Off" = "Weichzeichner aus";
+"Blur On" = "Weichzeichner ein";
 "Bottom Edge" = "Unterer Rand";
 "Bottom Left Corner" = "Ecke unten links";
 "Bottom Right Corner" = "Ecke unten rechts";

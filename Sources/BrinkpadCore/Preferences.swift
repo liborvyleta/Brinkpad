@@ -10,7 +10,7 @@ public enum SystemAction: String, Codable, CaseIterable, Sendable {
 
     /// For calls and meetings.
     public static let meeting: [SystemAction] = [.microphone, .camera, .raiseHand, .background, .shareScreen, .leaveCall]
-    /// Works by pressing the keys of the meeting app in front.
+    /// Acts on the meeting app in front, mostly by pressing its keys.
     public var isMeetingShortcut: Bool { self != .microphone && Self.meeting.contains(self) }
 }
 

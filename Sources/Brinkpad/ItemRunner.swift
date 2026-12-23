@@ -113,7 +113,8 @@ enum ItemRunner {
         case .sleepDisplay: launch("/usr/bin/pmset", ["displaysleepnow"])
         case .keepAwake: KeepAwake.shared.toggle()
         case .microphone: Overlay.shared.showMicrophone(isMuted: Microphone.shared.toggle())
-        case .camera, .raiseHand, .background, .shareScreen, .leaveCall: pressMeetingShortcut(for: action)
+        case .camera, .raiseHand, .shareScreen, .leaveCall: pressMeetingShortcut(for: action)
+        case .background: toggleBackgroundBlur()
         }
     }
 
@@ -126,6 +127,19 @@ enum ItemRunner {
         else { return Overlay.shared.showMessage(String(localized: "Nothing to switch in this app"), symbol: symbol(action)) }
         press(combo)
         Overlay.shared.showMessage(title(action), symbol: symbol(action))
+    }
+
+    /// Teams has no key for this any more and Zoom and Meet never had one, but macOS can blur in all of them.
+    private static func toggleBackgroundBlur() {
+        let symbol = symbol(.background)
+        guard let app = NSWorkspace.shared.frontmostApplication, let id = app.bundleIdentifier,
+              MeetingShortcut.isCall(bundleID: id, windowTitle: windowTitle(of: app))
+        else { return Overlay.shared.showMessage(String(localized: "Nothing to switch in this app"), symbol: symbol) }
+        switch BackgroundBlur.toggle(for: id) {
+        case true?: Overlay.shared.showMessage(String(localized: "Blur On"), symbol: symbol)
+        case false?: Overlay.shared.showMessage(String(localized: "Blur Off"), symbol: symbol)
+        case nil: Overlay.shared.showMessage(String(localized: "Not available"), symbol: symbol)
+        }
     }
 
     private static func windowTitle(of app: NSRunningApplication) -> String? {
