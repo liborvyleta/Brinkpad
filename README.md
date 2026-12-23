@@ -51,7 +51,7 @@ A free, open-source menu bar app for macOS. For MacBook trackpads and Magic Trac
 2. Open Brinkpad. macOS will say it can't verify the app, because it isn't notarized by Apple.
 3. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
 
-Works on Apple silicon and Intel, with a built-in trackpad or a Magic Trackpad. Accessibility access is optional and only needed to press keys: your own shortcuts, and the camera, hand and background in meeting apps.
+Works on Apple silicon and Intel, with a built-in trackpad or a Magic Trackpad. Accessibility access is optional and only needed to press keys for you: those of your own shortcuts and of meeting apps.
 
 Brinkpad speaks English, Czech, Slovak, German, French and Spanish.
 
@@ -71,11 +71,13 @@ Apple has no public way to read the trackpad or set the brightness, so Brinkpad 
 
 macOS doesn't let one app switch the camera of another, so Brinkpad presses the meeting app's own shortcut while it is in front. What works depends on the app:
 
-| | Camera | Raise hand | Blur background | Share screen | Leave |
-| --- | :-: | :-: | :-: | :-: | :-: |
-| **Teams** | ✓ | ✓ | ✓ | ✓ | ✓ |
-| **Zoom** | ✓ | ✓ | | ✓ | ✓ |
-| **Google Meet** | ✓ | ✓ | | | |
+| | Camera | Raise hand | Share screen | Leave |
+| --- | :-: | :-: | :-: | :-: |
+| **Teams** | ✓ | ✓ | ✓ | ✓ |
+| **Zoom** | ✓ | ✓ | ✓ | ✓ |
+| **Google Meet** | ✓ | ✓ | | |
+
+The blurred background is the one built into macOS, so it needs a Mac with Apple silicon. It is tested in Teams and should also work in Zoom, Google Meet and FaceTime while they are in front.
 
 Something not working? [Open an issue](https://github.com/liborvyleta/Brinkpad/issues).
 
