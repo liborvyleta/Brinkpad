@@ -118,10 +118,22 @@ enum ItemRunner {
         }
     }
 
-    /// macOS can't switch off a camera that another app uses, so this presses the app's own keys.
+    /// macOS can't switch off a camera that another app uses, so this presses the app's own keys or button.
     private static func pressMeetingShortcut(for action: SystemAction) {
         guard canPressKeys else { return requestKeyAccess() }
-        guard let app = NSWorkspace.shared.frontmostApplication, let id = app.bundleIdentifier,
+        let app = NSWorkspace.shared.frontmostApplication, id = app?.bundleIdentifier ?? ""
+        if let app, let button = MeetingShortcut.button(for: action, bundleID: id) {
+            Task {
+                let isPressed = await AppButton.press(button, in: app)
+                let text = isPressed ? title(action) : String(localized: "Nothing to switch in this app")
+                Overlay.shared.showMessage(text, symbol: symbol(action))
+            }
+            return
+        }
+        if action == .raiseHand, id == MeetingShortcut.faceTime {
+            return Overlay.shared.showMessage(String(localized: "FaceTime can’t raise a hand"), symbol: symbol(action))
+        }
+        guard let app,
               let keys = MeetingShortcut.keys(for: action, bundleID: id, windowTitle: windowTitle(of: app)),
               let combo = KeyCombo(keys)
         else { return Overlay.shared.showMessage(String(localized: "Nothing to switch in this app"), symbol: symbol(action)) }

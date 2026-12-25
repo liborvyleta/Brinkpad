@@ -35,6 +35,7 @@
 "Downloads" = "Téléchargements";
 "Drag the icons to reorder them." = "Faites glisser les icônes pour les réorganiser.";
 "Edge width" = "Largeur des bords";
+"FaceTime can’t raise a hand" = "FaceTime ne permet pas de lever la main";
 "Fast" = "Rapide";
 "Feel" = "Sensations";
 "File or Folder…" = "Fichier ou dossier…";
@@ -127,7 +128,7 @@
 "System Default" = "Par défaut du système";
 "System" = "Système";
 "Test" = "Tester";
-"The microphone works in every app. The rest works in Teams, Zoom and Google Meet, as far as they allow it, while they are in front. It needs Accessibility access." = "Le micro fonctionne dans toutes les apps. Le reste fonctionne dans Teams, Zoom et Google Meet, selon leurs possibilités et quand ils sont au premier plan. L’accès Accessibilité est nécessaire.";
+"The microphone works in every app. The rest works in Teams, Zoom and Google Meet, as far as they allow it, while they are in front. In FaceTime you can switch the camera, but it has no way to raise a hand. It needs Accessibility access." = "Le micro fonctionne dans toutes les apps. Le reste fonctionne dans Teams, Zoom et Google Meet, selon leurs possibilités et quand ils sont au premier plan. Dans FaceTime, vous pouvez activer ou couper la caméra, mais pas lever la main. L’accès Accessibilité est nécessaire.";
 "The strip is empty. Add items in Settings." = "La barre est vide. Ajoutez des éléments dans les réglages.";
 "The strip shows your open apps, most recently used first. Lift the finger to switch." = "La barre affiche vos apps ouvertes, de la plus récente à la plus ancienne. Levez le doigt pour changer d’app.";
 "Top Edge" = "Bord supérieur";

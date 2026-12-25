@@ -2,6 +2,7 @@ import Foundation
 
 /// The keys that meeting apps use for things macOS has no switch for.
 public enum MeetingShortcut {
+    public static let faceTime = "com.apple.FaceTime"
     private enum App { case teams, zoom, meet }
 
     private static let keys: [SystemAction: [App: String]] = [
@@ -19,9 +20,15 @@ public enum MeetingShortcut {
         app(bundleID, windowTitle ?? "").flatMap { keys[action]?[$0] }
     }
 
+    /// FaceTime has no key for the camera, but its button has a name for assistive apps.
+    /// It can't raise a hand at all.
+    public static func button(for action: SystemAction, bundleID: String) -> String? {
+        bundleID == faceTime && action == .camera ? "toggleVideoButton" : nil
+    }
+
     /// Whether the front window belongs to an app for calls.
     public static func isCall(bundleID: String, windowTitle: String?) -> Bool {
-        bundleID == "com.apple.FaceTime" || app(bundleID, windowTitle ?? "") != nil
+        bundleID == faceTime || app(bundleID, windowTitle ?? "") != nil
     }
 
     private static func app(_ bundleID: String, _ title: String) -> App? {

@@ -134,6 +134,15 @@ final class TrackingTests: XCTestCase {
         XCTAssertNil(keys(.mute, "com.microsoft.teams2"))
     }
 
+    func testFaceTimeHasAButtonOnlyForTheCamera() {
+        for action in SystemAction.allCases {
+            XCTAssertNil(MeetingShortcut.keys(for: action, bundleID: MeetingShortcut.faceTime, windowTitle: nil))
+            let button = MeetingShortcut.button(for: action, bundleID: MeetingShortcut.faceTime)
+            XCTAssertEqual(button, action == .camera ? "toggleVideoButton" : nil)
+            XCTAssertNil(MeetingShortcut.button(for: action, bundleID: "us.zoom.xos"))
+        }
+    }
+
     func testKnowsCalls() {
         for id in ["com.microsoft.teams2", "us.zoom.xos", "com.apple.FaceTime"] {
             XCTAssertTrue(MeetingShortcut.isCall(bundleID: id, windowTitle: nil), id)

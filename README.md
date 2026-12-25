@@ -30,7 +30,7 @@ A free, open-source menu bar app for macOS. For MacBook trackpads and Magic Trac
 | **Bottom** | A strip of your apps, files, links and shortcuts. Lift your finger to open one. |
 | **Corners** | Off until you choose: controls for calls, music, or anything you like |
 
-- **Ready for calls.** One press in a corner mutes the microphone in every app, FaceTime included, and the menu bar shows it. The other corners switch the camera and raise your hand in Teams, Zoom and Google Meet, and blur the background in Teams.
+- **Ready for calls.** One press in a corner mutes the microphone in every app, FaceTime included, and the menu bar shows it. The other corners switch the camera and raise your hand in Teams, Zoom and Google Meet, and blur the background in Teams. In FaceTime they switch the camera; FaceTime has no way to raise a hand.
 - **Skip a song without leaving your work.** Corners can also control music, open apps or run shortcuts.
 - **A strip for every app.** Safari can have different items than your code editor.
 - **Feels native.** The level follows your finger in the same 16 steps as the keys, with a tick for each. Hold <kbd>⌥</kbd> for finer control.
@@ -51,7 +51,7 @@ A free, open-source menu bar app for macOS. For MacBook trackpads and Magic Trac
 2. Open Brinkpad. macOS will say it can't verify the app, because it isn't notarized by Apple.
 3. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
 
-Works on Apple silicon and Intel, with a built-in trackpad or a Magic Trackpad. Accessibility access is optional and only needed to press keys for you: those of your own shortcuts and of meeting apps.
+Works on Apple silicon and Intel, with a built-in trackpad or a Magic Trackpad. Accessibility access is optional and only needed to press keys and buttons for you: those of your own shortcuts and of meeting apps.
 
 Brinkpad speaks English, Czech, Slovak, German, French and Spanish.
 
@@ -69,13 +69,14 @@ scripts/build.sh --install
 
 Apple has no public way to read the trackpad or set the brightness, so Brinkpad uses private macOS frameworks and a macOS update can break a feature. Brightness works on built-in and Apple displays only.
 
-macOS doesn't let one app switch the camera of another, so Brinkpad presses the meeting app's own shortcut while it is in front. What works depends on the app:
+macOS doesn't let one app switch the camera of another, so Brinkpad presses the meeting app's own shortcut while it is in front. FaceTime has no such shortcut, so there it presses the camera button in the call window. What works depends on the app:
 
 | | Camera | Raise hand | Share screen | Leave |
 | --- | :-: | :-: | :-: | :-: |
 | **Teams** | ✓ | ✓ | ✓ | ✓ |
 | **Zoom** | ✓ | ✓ | ✓ | ✓ |
 | **Google Meet** | ✓ | ✓ | | |
+| **FaceTime** | ✓ | | | |
 
 The blurred background is the one built into macOS, so it needs a Mac with Apple silicon. It is tested in Teams and should also work in Zoom, Google Meet and FaceTime while they are in front.
 

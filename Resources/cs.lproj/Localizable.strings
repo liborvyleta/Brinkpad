@@ -35,6 +35,7 @@
 "Downloads" = "Stahování";
 "Drag the icons to reorder them." = "Pořadí změníš přetažením ikon.";
 "Edge width" = "Šířka okraje";
+"FaceTime can’t raise a hand" = "FaceTime neumí zvednout ruku";
 "Fast" = "Rychlá";
 "Feel" = "Ovládání";
 "File or Folder…" = "Soubor nebo složka…";
@@ -127,7 +128,7 @@
 "System Default" = "Podle systému";
 "System" = "Systém";
 "Test" = "Testovat";
-"The microphone works in every app. The rest works in Teams, Zoom and Google Meet, as far as they allow it, while they are in front. It needs Accessibility access." = "Mikrofon funguje ve všech aplikacích. Zbytek funguje v Teams, Zoomu a Google Meet, pokud to umí a jsou v popředí. Je k tomu potřeba povolit Zpřístupnění.";
+"The microphone works in every app. The rest works in Teams, Zoom and Google Meet, as far as they allow it, while they are in front. In FaceTime you can switch the camera, but it has no way to raise a hand. It needs Accessibility access." = "Mikrofon funguje ve všech aplikacích. Zbytek funguje v Teams, Zoomu a Google Meet, pokud to umí a jsou v popředí. Ve FaceTimu jde přepnout kamera, zvednout ruku ale FaceTime neumí. Je k tomu potřeba povolit Zpřístupnění.";
 "The strip is empty. Add items in Settings." = "Lišta je prázdná. Položky přidáš v Nastavení.";
 "The strip shows your open apps, most recently used first. Lift the finger to switch." = "Lišta ukazuje otevřené aplikace od naposledy použité. Přepneš zvednutím prstu.";
 "Top Edge" = "Horní okraj";
