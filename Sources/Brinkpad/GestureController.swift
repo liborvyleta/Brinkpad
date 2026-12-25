@@ -99,9 +99,14 @@ final class GestureController: @unchecked Sendable {
         updateSuspension()
     }
 
+    /// Games that use the whole trackpad say so in their Info.plist: `<key>BrinkpadPause</key><true/>`.
+    static func needsTrackpad(_ app: NSRunningApplication?) -> Bool {
+        app?.bundleURL.flatMap(Bundle.init(url:))?.object(forInfoDictionaryKey: "BrinkpadPause") as? Bool ?? false
+    }
+
     @MainActor private func updateSuspension() {
-        let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
-        let suspended = front.map(preferences.pausedApps.contains) ?? false
+        let front = NSWorkspace.shared.frontmostApplication
+        let suspended = front?.bundleIdentifier.map(preferences.pausedApps.contains) ?? false || Self.needsTrackpad(front)
         let changed = lock.withLock {
             defer { isSuspended = suspended }
             return isSuspended != suspended
