@@ -80,6 +80,10 @@ macOS doesn't let one app switch the camera of another, so Brinkpad presses the 
 
 The blurred background is the one built into macOS, so it needs a Mac with Apple silicon. It is tested in Teams and should also work in Zoom, Google Meet and FaceTime while they are in front.
 
+## Work on it with me
+
+Send a fix, a translation or an idea. It's fine to use AI. [Here is how to start](.github/CONTRIBUTING.md).
+
 Something not working? [Open an issue](https://github.com/liborvyleta/Brinkpad/issues).
 
 ---

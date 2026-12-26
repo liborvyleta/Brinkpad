@@ -1,0 +1,31 @@
+name: Something doesn't work
+description: Brinkpad does something wrong, or nothing at all
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: And what did you expect? Write how to repeat it. A short video helps a lot.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Brinkpad
+      description: You find it in Settings → About.
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Your Mac
+      placeholder: MacBook Air M3, macOS 27.2, built-in trackpad
+    validations:
+      required: true
+  - type: textarea
+    id: diagnose
+    attributes:
+      label: What works on your Mac
+      description: "Not required. Paste what this prints in Terminal: `/Applications/Brinkpad.app/Contents/MacOS/Brinkpad --diagnose`"
+      render: text
