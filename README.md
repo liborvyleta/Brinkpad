@@ -8,6 +8,8 @@
 
 A free, open-source menu bar app for macOS. For MacBook trackpads and Magic Trackpad.
 
+[简体中文](README.zh-CN.md)
+
 [![Release](https://img.shields.io/github/v/release/liborvyleta/Brinkpad?color=2b6470)](https://github.com/liborvyleta/Brinkpad/releases/latest)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-2b6470)
 [![MIT License](https://img.shields.io/badge/license-MIT-2b6470)](LICENSE)
@@ -53,7 +55,7 @@ A free, open-source menu bar app for macOS. For MacBook trackpads and Magic Trac
 
 Works on Apple silicon and Intel, with a built-in trackpad or a Magic Trackpad. Accessibility access is optional and only needed to press keys and buttons for you: those of your own shortcuts and of meeting apps.
 
-Brinkpad speaks English, Czech, Slovak, German, French and Spanish.
+Brinkpad speaks English, Czech, Slovak, German, French, Spanish and Simplified Chinese.
 
 ## Build from source
 
