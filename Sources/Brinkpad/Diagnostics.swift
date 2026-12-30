@@ -13,7 +13,15 @@ enum Diagnostics {
         report("Volume:         ", VolumeControl())
         report("Brightness:     ", BrightnessControl())
         report("Keyboard light: ", KeyboardLightControl())
-        print("Microphone:      \(AudioDevice.defaultInput.map { !$0.hasMute && $0.volume == nil ? "can't be muted" : $0.isSilent ? "off" : "on" } ?? "none")")
+        let inputs = AudioDevice.microphones(including: AudioDevice.defaultInput)
+        let microphone: String
+        switch MicrophoneState(inputs) {
+        case .muted: microphone = "off"
+        case .mixed: microphone = "some microphones are on"
+        case .live: microphone = inputs.allSatisfy { !$0.hasMute && $0.volume == nil } ? "can't be muted" : "on"
+        case .unavailable: microphone = "none"
+        }
+        print("Microphone:      \(microphone)")
         print("Accessibility:   \(ItemRunner.canPressKeys ? "allowed" : "not allowed (only needed to press keys)")")
     }
 

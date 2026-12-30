@@ -112,7 +112,7 @@ enum ItemRunner {
         case .missionControl: launch("/usr/bin/open", ["-b", "com.apple.exposelauncher"])
         case .sleepDisplay: launch("/usr/bin/pmset", ["displaysleepnow"])
         case .keepAwake: KeepAwake.shared.toggle()
-        case .microphone: Overlay.shared.showMicrophone(isMuted: Microphone.shared.toggle())
+        case .microphone: Overlay.shared.showMicrophone(Microphone.shared.toggle())
         case .camera, .raiseHand, .shareScreen, .leaveCall: pressMeetingShortcut(for: action)
         case .background: toggleBackgroundBlur()
         }

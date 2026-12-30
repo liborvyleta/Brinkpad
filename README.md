@@ -8,6 +8,8 @@
 
 A free, open-source menu bar app for macOS. For MacBook trackpads and Magic Trackpad.
 
+[简体中文](README.zh-CN.md)
+
 [![Release](https://img.shields.io/github/v/release/liborvyleta/Brinkpad?color=2b6470)](https://github.com/liborvyleta/Brinkpad/releases/latest)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-2b6470)
 [![MIT License](https://img.shields.io/badge/license-MIT-2b6470)](LICENSE)
@@ -30,7 +32,7 @@ A free, open-source menu bar app for macOS. For MacBook trackpads and Magic Trac
 | **Bottom** | A strip of your apps, files, links and shortcuts. Lift your finger to open one. |
 | **Corners** | Off until you choose: controls for calls, music, or anything you like |
 
-- **Ready for calls.** One press in a corner mutes the microphone in every app, FaceTime included, and the menu bar shows it. The other corners switch the camera and raise your hand in Teams, Zoom and Google Meet, and blur the background in Teams. In FaceTime they switch the camera; FaceTime has no way to raise a hand.
+- **Ready for calls.** One press in a corner mutes your microphones across apps, FaceTime included. The menu bar shows a muted microphone only when every physical microphone and the default input are silent. The other corners switch the camera and raise your hand in Teams, Zoom and Google Meet, and blur the background in Teams. In FaceTime they switch the camera; FaceTime has no way to raise a hand.
 - **Skip a song without leaving your work.** Corners can also control music, open apps or run shortcuts.
 - **A strip for every app.** Safari can have different items than your code editor.
 - **Feels native.** The level follows your finger in the same 16 steps as the keys, with a tick for each. Hold <kbd>⌥</kbd> for finer control.
@@ -53,7 +55,7 @@ A free, open-source menu bar app for macOS. For MacBook trackpads and Magic Trac
 
 Works on Apple silicon and Intel, with a built-in trackpad or a Magic Trackpad. Accessibility access is optional and only needed to press keys and buttons for you: those of your own shortcuts and of meeting apps.
 
-Brinkpad speaks English, Czech, Slovak, German, French and Spanish.
+Brinkpad speaks English, Czech, Slovak, German, French, Spanish and Simplified Chinese.
 
 ## Build from source
 

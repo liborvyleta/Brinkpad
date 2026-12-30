@@ -30,8 +30,8 @@ enum Snapshots {
             }
             save(LevelView(level: 0.62, action: .volume, isVertical: true).padding(24), "volume")
             save(LevelView(level: 0.4, action: .keyboardLight, isVertical: false).padding(24), "keyboard")
-            for (muted, name) in [(true, "microphone-off"), (false, "microphone-on")] {
-                save(MessageView.microphone(isMuted: muted).padding(24), name)
+            for (state, name) in [(MicrophoneState.muted, "microphone-off"), (.live, "microphone-on")] {
+                save(MessageView.microphone(state).padding(24), name)
             }
             save(LevelView(level: nil, action: .volume, isVertical: true).padding(24), "unavailable")
             save(

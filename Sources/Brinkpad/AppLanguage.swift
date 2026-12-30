@@ -13,13 +13,14 @@ enum AppLanguage {
     static var current: String? {
         let domain = Bundle.main.bundleIdentifier.flatMap(UserDefaults.standard.persistentDomain)
         guard let chosen = (domain?[key] as? [String])?.first else { return nil }
-        return available.first { chosen == $0 || chosen.hasPrefix($0 + "-") }
+        let expanded = Locale(identifier: chosen).language.maximalIdentifier
+        return available.first { chosen == $0 || expanded == $0 || expanded.hasPrefix($0 + "-") }
     }
 
     /// Each language in its own name.
     static func name(_ code: String) -> String {
         let locale = Locale(identifier: code)
-        return locale.localizedString(forLanguageCode: code)?.capitalized(with: locale) ?? code
+        return locale.localizedString(forIdentifier: code)?.capitalized(with: locale) ?? code
     }
 
     static func change(to code: String?) {

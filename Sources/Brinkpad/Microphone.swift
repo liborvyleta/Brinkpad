@@ -1,28 +1,28 @@
 import AudioToolbox
+import BrinkpadCore
 import CoreAudio
 import Foundation
 
-/// Turns every microphone off at the system level, so no app hears anything,
-/// whichever microphone it picked. Needs no permission and never listens.
+/// Controls the system's audio inputs without recording from them.
 @MainActor
 final class Microphone {
     static let shared = Microphone()
-    /// Called with the new state, also when something else changed it.
-    var onChange: ((Bool) -> Void)?
+    var onChange: (() -> Void)?
+    private(set) var state = MicrophoneState.unavailable
 
-    /// The microphone in use is off.
-    private(set) var isMuted = false
-
-    /// Volumes to go back to, for microphones without a mute switch, by UID.
-    /// On disk, so that a crash doesn't leave a microphone silent for good.
-    private var volumes: [String: Float] {
-        get { UserDefaults.standard.dictionary(forKey: "microphoneVolumes") as? [String: Float] ?? [:] }
-        set { UserDefaults.standard.set(newValue, forKey: "microphoneVolumes") }
+    private var session = MicrophoneMute(
+        mutedSwitches: Set(UserDefaults.standard.stringArray(forKey: "microphoneSwitches") ?? []),
+        previousVolumes: UserDefaults.standard.dictionary(forKey: "microphoneVolumes") as? [String: Float] ?? [:]
+    ) {
+        didSet {
+            if session.mutedSwitches != oldValue.mutedSwitches {
+                UserDefaults.standard.set(Array(session.mutedSwitches), forKey: "microphoneSwitches")
+            }
+            if session.previousVolumes != oldValue.previousVolumes {
+                UserDefaults.standard.set(session.previousVolumes, forKey: "microphoneVolumes")
+            }
+        }
     }
-    /// Microphones turned off by us. Those plugged in later are added.
-    private var silenced: Set<AudioDeviceID> = []
-    /// Changes arrive with a delay; until then a device may report its old state.
-    private var settled = Date.distantPast
     private var observed: Set<AudioDeviceID> = []
     private var isObservingSystem = false
 
@@ -36,55 +36,24 @@ final class Microphone {
         refresh()
     }
 
-    /// - Returns: the new state, or nil when this microphone can't be turned off.
     @discardableResult
-    func toggle() -> Bool? {
-        guard let current = AudioDevice.defaultInput else { return nil }
-        let wanted = !current.isSilent
-        settled = Date().addingTimeInterval(1)
-        if wanted {
-            for device in AudioDevice.microphones(including: current) { silence(device) }
-        } else {
-            release()
-        }
-        // Report what the microphone says, not what we asked for.
-        let deadline = Date().addingTimeInterval(0.3)
-        while current.isSilent != wanted, Date() < deadline { usleep(5000) }
-        if current.isSilent != wanted { silenced = [] }
-        refresh()
-        return isMuted == wanted ? wanted : nil
-    }
-
-    /// Gives the microphones back, so quitting never leaves one silent.
-    func restore() {
-        if !silenced.isEmpty { release() }
-    }
-
-    private func silence(_ device: AudioDevice) {
-        if device.setMuted(true) {
-            silenced.insert(device.id)
-        } else if let volume = device.volume, let uid = device.uid {
-            if volume > 0 { volumes[uid] = volume }
-            device.setVolume(0)
-            silenced.insert(device.id)
-        }
-    }
-
-    private func release() {
-        silenced = []
-        settled = Date().addingTimeInterval(1)
-        var saved = volumes
+    func toggle() -> MicrophoneState {
         let current = AudioDevice.defaultInput
-        for device in AudioDevice.microphones(including: current) {
-            device.setMuted(false)
-            if let uid = device.uid, let volume = saved.removeValue(forKey: uid) {
-                device.setVolume(volume)
-            } else if device.id == current?.id, device.volume == 0 {
-                // Turned all the way down in System Settings.
-                device.setVolume(0.75)
-            }
+        let devices = AudioDevice.microphones(including: current)
+        guard let mute = session.toggle(devices, defaultInput: current) else {
+            refresh()
+            return .unavailable
         }
-        volumes = saved
+        // Core Audio can acknowledge a write before the device reports its new state.
+        let deadline = Date().addingTimeInterval(0.3)
+        while (MicrophoneState(devices) == .muted) != mute, Date() < deadline { usleep(5000) }
+        refresh()
+        if (mute && state == .live) || (!mute && state == .muted) { return .unavailable }
+        return state
+    }
+
+    func restore() {
+        session.restore(AudioDevice.microphones(including: AudioDevice.defaultInput))
     }
 
     private func refresh() {
@@ -97,24 +66,11 @@ final class Microphone {
             }
             observed.formIntersection(devices.map(\.id))
         }
-        silenced.formIntersection(devices.map(\.id))
-
-        if !silenced.isEmpty {
-            // Someone chose to speak again, for example with the button in the meeting app.
-            if Date() > settled, devices.contains(where: { silenced.contains($0.id) && $0.hasMute && !$0.isSilent }) {
-                release()
-            } else {
-                // New microphones start off too, and automatic gain must not bring one back.
-                for device in devices where !device.isSilent && !(silenced.contains(device.id) && device.hasMute) {
-                    silence(device)
-                }
-            }
-        }
-
-        let muted = current?.isSilent ?? false
-        if muted != isMuted {
-            isMuted = muted
-            onChange?(muted)
+        session.update(devices)
+        let observedState = MicrophoneState(devices)
+        if observedState != state {
+            state = observedState
+            onChange?()
         }
     }
 
@@ -134,7 +90,7 @@ private extension AudioObjectPropertyAddress {
 }
 
 /// One audio input and the two ways to make it silent.
-struct AudioDevice {
+struct AudioDevice: MicrophoneInput {
     let id: AudioDeviceID
 
     static var defaultInput: AudioDevice? {
@@ -152,6 +108,7 @@ struct AudioDevice {
         guard AudioObjectGetPropertyDataSize(system, &address, 0, nil, &size) == noErr else { return [] }
         var ids = [AudioDeviceID](repeating: 0, count: Int(size) / MemoryLayout<AudioDeviceID>.size)
         guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &ids) == noErr else { return [] }
+        if let current, !ids.contains(current.id) { ids.append(current.id) }
         return ids.map(AudioDevice.init).filter { $0.id == current?.id || ($0.hasInput && !$0.isVirtual) }
     }
 
@@ -180,8 +137,8 @@ struct AudioDevice {
         number(.init(kAudioDevicePropertyDeviceIsRunningSomewhere, kAudioObjectPropertyScopeGlobal)) == 1
     }
 
-    var isSilent: Bool {
-        number(.init(kAudioDevicePropertyMute)) == 1 || volume == 0
+    var muteSwitch: Bool? {
+        number(.init(kAudioDevicePropertyMute)).map { $0 != 0 }
     }
 
     // MARK: Mute switch
@@ -207,10 +164,10 @@ struct AudioDevice {
         return AudioObjectGetPropertyData(id, &address, 0, nil, &size, &value) == noErr ? value : nil
     }
 
-    func setVolume(_ volume: Float) {
+    func setVolume(_ volume: Float) -> Bool {
         var address = AudioObjectPropertyAddress(kAudioHardwareServiceDeviceProperty_VirtualMainVolume)
         var value = Float32(volume)
-        AudioObjectSetPropertyData(id, &address, 0, nil, UInt32(MemoryLayout<Float32>.size), &value)
+        return AudioObjectSetPropertyData(id, &address, 0, nil, UInt32(MemoryLayout<Float32>.size), &value) == noErr
     }
 
     // MARK: Helpers
