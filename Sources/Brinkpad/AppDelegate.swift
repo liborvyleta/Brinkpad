@@ -80,7 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         statusItem = item
         status.onChange = { [weak self] in self?.showPaused($0) }
         KeepAwake.shared.onChange = { [weak self] _ in self?.showState() }
-        Microphone.shared.onChange = { [weak self] _ in self?.showState() }
+        Microphone.shared.onChange = { [weak self] in self?.showState() }
         Microphone.shared.startObserving()
         UpdateChecker.shared.onChange = { [weak self] in self?.showState() }
         showState()
@@ -94,11 +94,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     /// The icon shows what is easy to forget; a silent microphone matters most.
     private func showState() {
-        let isMuted = Microphone.shared.isMuted, isAwake = KeepAwake.shared.isOn
-        microphoneItem?.state = isMuted ? .on : .off
+        let microphone = Microphone.shared.state, isAwake = KeepAwake.shared.isOn
         awakeItem?.state = isAwake ? .on : .off
-        let symbol = isMuted ? "mic.slash.fill" : isAwake ? "cup.and.saucer.fill" : "rectangle.inset.filled"
-        var description = isMuted ? "Brinkpad, \(String(localized: "Microphone Off"))" : "Brinkpad"
+        let symbol: String
+        var description = "Brinkpad"
+        switch microphone {
+        case .muted:
+            microphoneItem?.state = .on
+            symbol = "mic.slash.fill"
+            description += ", \(String(localized: "Microphone Off"))"
+        case .mixed:
+            microphoneItem?.state = .mixed
+            symbol = "mic.fill"
+            description += ", \(String(localized: "Some microphones are on"))"
+        case .live, .unavailable:
+            microphoneItem?.state = .off
+            symbol = isAwake ? "cup.and.saucer.fill" : "rectangle.inset.filled"
+        }
         var image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
         if let version = UpdateChecker.shared.available {
             let title = String(localized: "Get Brinkpad \(version.description)…")

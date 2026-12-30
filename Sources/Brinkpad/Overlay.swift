@@ -60,9 +60,8 @@ final class Overlay {
         show(StripView(entries: entries, selected: cancelling ? nil : selected), at: .edge(.bottom))
     }
 
-    /// - Parameter isMuted: nil when the microphone can't be turned off.
-    func showMicrophone(isMuted: Bool?) {
-        show(MessageView.microphone(isMuted: isMuted), at: .menuBar)
+    func showMicrophone(_ state: MicrophoneState) {
+        show(MessageView.microphone(state), at: .menuBar)
         hide(after: 1.4)
     }
 

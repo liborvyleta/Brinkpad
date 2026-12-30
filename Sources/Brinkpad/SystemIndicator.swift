@@ -74,12 +74,12 @@ struct MessageView: View {
     var color = Color.white
 
     /// Says whether others can hear you.
-    /// - Parameter isMuted: nil when the microphone can't be turned off.
-    static func microphone(isMuted: Bool?) -> MessageView {
-        switch isMuted {
-        case true?: return MessageView(text: String(localized: "Microphone Off"), symbol: "mic.slash.fill", color: .red)
-        case false?: return MessageView(text: String(localized: "Microphone On"), symbol: "mic.fill")
-        case nil: return MessageView(text: String(localized: "Not available"), symbol: "mic.slash.fill")
+    static func microphone(_ state: MicrophoneState) -> MessageView {
+        switch state {
+        case .muted: return MessageView(text: String(localized: "Microphone Off"), symbol: "mic.slash.fill", color: .red)
+        case .live: return MessageView(text: String(localized: "Microphone On"), symbol: "mic.fill")
+        case .mixed: return MessageView(text: String(localized: "Some microphones are on"), symbol: "mic.fill")
+        case .unavailable: return MessageView(text: String(localized: "Not available"), symbol: "exclamationmark.triangle")
         }
     }
 
